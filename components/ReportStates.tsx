@@ -1,16 +1,26 @@
+import { DownloadIcon, Skeleton } from './ui/primitives';
+
 export function ReportLoading({ label }: { label: string }) {
   return (
-    <div className="text-center py-12">
-      <div className="inline-block animate-spin rounded-full h-8 w-8 border-4 border-gray-200 border-t-[#C8A951]" />
-      <p className="text-gray-500 mt-3">{label}</p>
+    <div className="space-y-4" aria-busy="true">
+      <Skeleton className="h-4 w-40" />
+      <Skeleton className="h-10 w-80" />
+      <div className="sheet space-y-4 p-6">
+        <Skeleton className="h-5 w-56" />
+        <div className="grid grid-cols-2 gap-6 md:grid-cols-5">
+          {Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-12" />)}
+        </div>
+      </div>
+      <p className="text-center text-[13px] text-ink-3" role="status">{label}</p>
     </div>
   );
 }
 
 export function ReportError({ message }: { message: string }) {
   return (
-    <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-red-700">
-      {message}
+    <div className="sheet px-6 py-10 text-center" role="alert">
+      <p className="text-sm font-medium text-ink">The report could not be loaded</p>
+      <p className="mt-1 text-sm text-ink-3">{message}</p>
     </div>
   );
 }
@@ -19,11 +29,9 @@ export function PdfDownloadLink({ href, label }: { href: string; label: string }
   return (
     <a
       href={href}
-      className="bg-[#C8A951] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#B8953E] transition-colors flex items-center gap-2"
+      className="inline-flex min-h-10 items-center gap-2 rounded-[var(--radius-control)] bg-brass px-4 text-sm font-semibold text-white transition-colors duration-150 hover:bg-brass-hover"
     >
-      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-      </svg>
+      <DownloadIcon />
       {label}
     </a>
   );

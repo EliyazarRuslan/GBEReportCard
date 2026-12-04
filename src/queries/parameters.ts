@@ -47,29 +47,7 @@ export async function getVehicleParameters(
     endDate: { type: sql.DateTime, value: endDate },
   });
 
-  // Same-visit dedup: multiple jobs opened on the same day for the same
-  // vehicle are one workshop visit — collapse them into a single interval
-  // (earliest registration → latest completion) so TAT is not double-counted.
-  // Then merge any remaining overlapping intervals across visits.
-  const visits = groupByVisitDay(
-    woIntervals
-      .map(r => ({ start: new Date(r.regDate), end: new Date(r.endDate) }))
-      .filter(iv => !isNaN(iv.start.getTime()) && !isNaN(iv.end.getTime()) && iv.end > iv.start)
-  );
-  const merged = mergeIntervals(visits);
-
-  let totalHours = 0;
-  let totalDays = 0;
-  for (const interval of merged) {
-    const ms = interval.end.getTime() - interval.start.getTime();
-    const calendarDays = ms / (1000 * 60 * 60 * 24);
-    totalHours += ms / (1000 * 60 * 60);
-    // Deduct Sundays (1 day), Saturdays (0.5 day), and public holidays (1 day)
-    const deduction = getDeductionDays(interval.start, interval.end);
-    totalDays += calendarDays - deduction;
-  }
-  totalHours = Math.round(totalHours);
-  totalDays = Math.max(0, Math.round(totalDays * 10) / 10); // 1 decimal place, never negative
+  const { days: totalDays, hours: totalHours } = computeDowntime(woIntervals);
 
   // CBJ (Comeback Jobs)
   const [cbj] = await query<{ cnt: number }>(`
@@ -147,6 +125,37 @@ export async function getVehicleParameters(
     breakdownCount: breakdown?.cnt ?? 0,
     warrantyRepairCount: warranty?.cnt ?? 0,
     avgWaitingHours: Math.round((waiting?.avgHours ?? 0) * 10) / 10,
+  };
+}
+
+/**
+ * Workshop downtime from WO (registered → completed) intervals.
+ * Same-visit dedup: multiple jobs opened on the same day for the same
+ * vehicle are one workshop visit — collapse them into a single interval
+ * (earliest registration → latest completion) so TAT is not double-counted.
+ * Then merge any remaining overlapping intervals across visits.
+ * Days deduct Sundays (1), Saturdays (0.5) and public holidays (1), 1 dp.
+ */
+export function computeDowntime(
+  rows: readonly { regDate: Date | string; endDate: Date | string }[]
+): { days: number; hours: number } {
+  const visits = groupByVisitDay(
+    rows
+      .map(r => ({ start: new Date(r.regDate), end: new Date(r.endDate) }))
+      .filter(iv => !isNaN(iv.start.getTime()) && !isNaN(iv.end.getTime()) && iv.end > iv.start)
+  );
+  const merged = mergeIntervals(visits);
+
+  let totalHours = 0;
+  let totalDays = 0;
+  for (const interval of merged) {
+    const ms = interval.end.getTime() - interval.start.getTime();
+    totalHours += ms / (1000 * 60 * 60);
+    totalDays += ms / (1000 * 60 * 60 * 24) - getDeductionDays(interval.start, interval.end);
+  }
+  return {
+    hours: Math.round(totalHours),
+    days: Math.max(0, Math.round(totalDays * 10) / 10),
   };
 }
 

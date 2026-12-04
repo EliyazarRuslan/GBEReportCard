@@ -21,6 +21,10 @@ export interface WarrantiedVehicle {
   salesType: SalesType | '';
   warrantyStart: Date | null;
   warrantyEnd: Date | null;
+  /** asset.gb_vehiclemodel, e.g. "FEB21ER3SDEN C/C AMT". */
+  vehicleModel: string;
+  /** asset.gb_engineclass, e.g. "E6". */
+  engineClass: string;
 }
 
 export interface FleetCustomer {
@@ -42,7 +46,7 @@ export interface FleetCustomer {
  * Both paths require agreement status ACTIVE and exclude CCM agreements.
  * One row per (assetnum, agreement); ranked so rn = 1 is the latest agreement.
  */
-const WARRANTY_LINKS_CTE = `
+export const WARRANTY_LINKS_CTE = `
   links AS (
     SELECT ce.gb_vehiclenum AS assetnum, ce.siteid, ag.agreement, ag.gb_salestype, ag.startdate, ag.enddate
     FROM caentitle ce
@@ -72,6 +76,8 @@ const WARRANTY_LINKS_CTE = `
       ISNULL(l.gb_salestype, '') AS salesType,
       l.startdate AS warrantyStart,
       l.enddate AS warrantyEnd,
+      ISNULL(a.gb_vehiclemodel, '') AS vehicleModel,
+      ISNULL(a.gb_engineclass, '') AS engineClass,
       ROW_NUMBER() OVER (PARTITION BY a.assetnum ORDER BY l.enddate DESC, l.startdate DESC) AS rn
     FROM links l
     JOIN asset a ON a.assetnum = l.assetnum AND a.siteid = l.siteid
@@ -81,7 +87,7 @@ const WARRANTY_LINKS_CTE = `
 
 const VEHICLE_COLUMNS = `
   assetnum, vehicleNo, description, serialnum, pluspcustomer, customerName,
-  agreement, salesType, warrantyStart, warrantyEnd
+  agreement, salesType, warrantyStart, warrantyEnd, vehicleModel, engineClass
 `;
 
 /**
@@ -117,7 +123,9 @@ export async function getVehicleByAssetNum(assetnum: string): Promise<Warrantied
       ISNULL(r.agreement, '') AS agreement,
       ISNULL(r.salesType, '') AS salesType,
       r.warrantyStart,
-      r.warrantyEnd
+      r.warrantyEnd,
+      ISNULL(a.gb_vehiclemodel, '') AS vehicleModel,
+      ISNULL(a.gb_engineclass, '') AS engineClass
     FROM asset a
     LEFT JOIN pluspcustomer c ON c.customer = a.pluspcustomer
     LEFT JOIN ranked r ON r.assetnum = a.assetnum AND r.rn = 1

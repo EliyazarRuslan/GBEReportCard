@@ -1,0 +1,64 @@
+/** Main vehicle groups from the Customer Report Card grouping sheet, in display order. */
+export type MainGroup =
+  | 'LDT 10ft'
+  | 'LDT 14ft'
+  | 'MDT'
+  | 'HDT Prime Mover'
+  | 'HDT FV'
+  | 'Rosa Bus'
+  | 'Other';
+
+/** Maximo gb_salestype codes: CM = MCP, CT = CMP, PP = PMP. */
+export type ContractCode = 'CM' | 'CT' | 'PP';
+
+export type EuroClass = 'E4' | 'E5' | 'E6' | '';
+
+/**
+ * One vehicle's performance over the report period — one row of
+ * "1. List of Vehicles with Performance Indicators".
+ * Dates are ISO strings (the API serializes them).
+ */
+export interface VehicleKpi {
+  assetnum: string;
+  vehicleNo: string;
+  description: string;
+  customer: string;
+  customerName: string;
+  agreement: string;
+  contract: ContractCode | '';
+  contractStart: string | null;
+  contractEnd: string | null;
+  modelCode: string;
+  mainGroup: MainGroup;
+  euroClass: EuroClass;
+  /** Workshop downtime in working days (Sun/PH = 1, Sat = 0.5 deducted). */
+  downtimeDays: number;
+  /** Period days less downtime days. */
+  uptimeDays: number;
+  uptimePct: number;
+  comebackJobs: number;
+  breakdowns: number;
+  /** Mean queue wait (ticket created → CSA attended) in hours; null when no tickets. */
+  avgWaitHours: number | null;
+  waitTickets: number;
+  services: number;
+  repairs: number;
+  contractBilling: number;
+  /** WO billing invoiced to the customer: labour + material + misc. */
+  chargeableBilling: number;
+  /** Contract billing + chargeable billing. */
+  totalCost: number;
+  /** Odometer distance covered within the period; null when fewer than two valid readings. */
+  km: number | null;
+  costPerKm: number | null;
+}
+
+export interface PortfolioReport {
+  period: { startDate: string; endDate: string; days: number };
+  vehicles: VehicleKpi[];
+  dataNotes: {
+    /** Latest CBJ work order site-wide; before the period start means comebacks are not being coded. */
+    lastComebackCoded: string | null;
+  };
+  generatedAt: string;
+}

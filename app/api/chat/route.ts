@@ -16,7 +16,7 @@ Context:
 - You have access to a fleet of warrantied vehicles managed by Goldbell Engineering Services (site: GBE)
 - Vehicles are linked to customers through agreements (pluspagreement)
 - You can look up vehicle details, maintenance history, downtime, costs, PM schedules, and entitlements
-- The default reporting period is the last 6 months
+- The default reporting period is the last 12 months
 
 Available data per vehicle:
 - Parameters: downtime days/hours, CBJ (customer breakdown job) count, breakdown count, warranty repair count, avg waiting hours
@@ -44,12 +44,12 @@ const tools: Anthropic.Tool[] = [
   },
   {
     name: 'get_vehicle_report',
-    description: 'Get a detailed report for a specific vehicle including downtime, maintenance, PM schedule, entitlements, and costs. Requires the vehicle asset number (e.g., "XD3L", "YC7200"). Optionally accepts a date range; defaults to last 6 months.',
+    description: 'Get a detailed report for a specific vehicle including downtime, maintenance, PM schedule, entitlements, and costs. Requires the vehicle asset number (e.g., "XD3L", "YC7200"). Optionally accepts a date range; defaults to last 12 months.',
     input_schema: {
       type: 'object' as const,
       properties: {
         assetnum: { type: 'string', description: 'The vehicle asset number' },
-        startDate: { type: 'string', description: 'Start date in YYYY-MM-DD format (optional, defaults to 6 months ago)' },
+        startDate: { type: 'string', description: 'Start date in YYYY-MM-DD format (optional, defaults to 12 months ago)' },
         endDate: { type: 'string', description: 'End date in YYYY-MM-DD format (optional, defaults to today)' },
       },
       required: ['assetnum'],

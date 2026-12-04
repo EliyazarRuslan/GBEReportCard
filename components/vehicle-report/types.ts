@@ -9,6 +9,8 @@ export interface VehicleInfo {
   salesType?: string;
   warrantyStart: string | null;
   warrantyEnd: string | null;
+  vehicleModel?: string;
+  engineClass?: string;
 }
 
 export interface VehicleParameters {
@@ -77,6 +79,7 @@ export interface VehicleSpending {
 
 export interface VehicleReport {
   vehicle: VehicleInfo;
+  period: { startDate: string; endDate: string };
   parameters: VehicleParameters;
   maintenance: VehicleMaintenance;
   schedule: VehicleSchedule;

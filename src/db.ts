@@ -2,11 +2,14 @@ import sql from 'mssql';
 import { config } from './config';
 
 let pool: sql.ConnectionPool | null = null;
+// Shared in-flight connect so concurrent callers reuse one pool.
+let connecting: Promise<sql.ConnectionPool> | null = null;
 
 export async function getPool(): Promise<sql.ConnectionPool> {
   if (pool && pool.connected) return pool;
+  if (connecting) return connecting;
 
-  pool = await new sql.ConnectionPool({
+  connecting = new sql.ConnectionPool({
     server: config.db.server,
     database: config.db.database,
     user: config.db.user,
@@ -16,8 +19,13 @@ export async function getPool(): Promise<sql.ConnectionPool> {
     pool: config.db.pool,
   }).connect();
 
-  console.log(`Connected to ${config.db.server}/${config.db.database}`);
-  return pool;
+  try {
+    pool = await connecting;
+    console.log(`Connected to ${config.db.server}/${config.db.database}`);
+    return pool;
+  } finally {
+    connecting = null;
+  }
 }
 
 export async function query<T = any>(

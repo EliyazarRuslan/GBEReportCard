@@ -1,5 +1,6 @@
-'use client';
+import type { ReactNode } from 'react';
 
+/** One sheet per report section: heading row, then content. No nested cards. */
 export function ReportSection({
   title,
   badge,
@@ -7,17 +8,21 @@ export function ReportSection({
 }: {
   title: string;
   badge?: string;
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
+  const [index, ...rest] = title.split(' — ');
+  const heading = rest.length > 0 ? rest.join(' — ') : title;
+  const eyebrow = rest.length > 0 ? index : null;
   return (
-    <div className="bg-white rounded-lg shadow-sm overflow-hidden">
-      <div className="bg-[#C8A951] px-5 py-3 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-white uppercase tracking-wide">{title}</h3>
-        {badge && (
-          <span className="bg-white/20 text-white text-xs px-2 py-0.5 rounded">{badge}</span>
-        )}
+    <section className="sheet overflow-hidden">
+      <div className="flex items-baseline justify-between gap-4 border-b border-rule-soft px-5 py-4 sm:px-6">
+        <h3 className="flex items-baseline gap-3">
+          {eyebrow && <span className="figure text-[14px] font-medium text-brass-text">{eyebrow.replace('Section ', '')}</span>}
+          <span className="figure text-[19px] font-semibold text-ink">{heading}</span>
+        </h3>
+        {badge && <span className="caption">{badge}</span>}
       </div>
-      <div className="p-5">{children}</div>
-    </div>
+      <div className="px-5 py-5 sm:px-6">{children}</div>
+    </section>
   );
 }

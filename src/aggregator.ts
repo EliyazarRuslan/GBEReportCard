@@ -47,8 +47,11 @@ export interface FleetSummary {
   worstCBJ: { assetnum: string; count: number } | null;
 }
 
+/** Default reporting window length, in months. */
+export const DEFAULT_PERIOD_MONTHS = 12;
+
 /**
- * Get the default 6-month reporting period (last 6 months from today).
+ * Get the default reporting period: the 12 months up to today.
  */
 export function getDefaultPeriod(): { startDate: Date; endDate: Date } {
   // Use UTC midnight so the bounds line up with DB datetimes (which are
@@ -57,7 +60,7 @@ export function getDefaultPeriod(): { startDate: Date; endDate: Date } {
   const now = new Date();
   const endDate = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
   const startDate = new Date(endDate);
-  startDate.setUTCMonth(startDate.getUTCMonth() - 6);
+  startDate.setUTCMonth(startDate.getUTCMonth() - DEFAULT_PERIOD_MONTHS);
   return { startDate, endDate };
 }
 

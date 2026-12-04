@@ -52,7 +52,7 @@ export function buildVehicleEmailBody(assetnum: string, customerName: string, pe
   return `
     <div style="font-family: 'Segoe UI', sans-serif; color: #333;">
       <p>Dear ${customerName},</p>
-      <p>Please find attached the <strong>Vehicle Performance Report</strong> for asset <strong>${assetnum}</strong>, covering the 6-month period ending ${period}.</p>
+      <p>Please find attached the <strong>Vehicle Performance Report</strong> for asset <strong>${assetnum}</strong>, covering the 12-month period ending ${period}.</p>
       <p>This report includes performance parameters, maintenance history, schedule status, parts entitlement, and cost summary.</p>
       <p>If you have any questions, please contact your service manager.</p>
       <br/>
@@ -69,7 +69,7 @@ export function buildFleetEmailBody(customerName: string, vehicleCount: number, 
   return `
     <div style="font-family: 'Segoe UI', sans-serif; color: #333;">
       <p>Dear ${customerName},</p>
-      <p>Please find attached the <strong>Fleet Performance Report</strong> covering your fleet of <strong>${vehicleCount} vehicles</strong> for the 6-month period ending ${period}.</p>
+      <p>Please find attached the <strong>Fleet Performance Report</strong> covering your fleet of <strong>${vehicleCount} vehicles</strong> for the 12-month period ending ${period}.</p>
       <p>This report includes a fleet summary with aggregate performance metrics, cost analysis, and a per-vehicle breakdown.</p>
       <p>Individual vehicle reports are also attached for your reference.</p>
       <p>If you have any questions, please contact your service manager.</p>

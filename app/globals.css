@@ -1,5 +1,154 @@
 @import "tailwindcss";
 
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+/*
+ * Materialist brass (DESIGN_SYSTEM 2 §0, §2): marble linen paper, brushed
+ * champagne accent, obsidian ink, Fraunces figures. One surface level only:
+ * sections are sheets on the paper; inside a sheet there are rules, never boxes.
+ */
+@theme {
+  --color-paper: rgb(245 241 234);
+  --color-sheet: rgb(255 255 255);
+  --color-sheet-muted: rgb(250 247 242);
+  --color-wash: rgb(252 249 243);
+
+  --color-ink: rgb(30 27 23);
+  --color-ink-2: rgb(70 64 56);
+  --color-ink-3: rgb(104 96 85);
+  --color-ink-4: rgb(150 141 128);
+
+  --color-rule: rgb(218 208 190);
+  --color-rule-soft: rgb(234 227 214);
+
+  --color-brass: rgb(176 141 87);
+  --color-brass-hover: rgb(150 118 68);
+  --color-brass-text: rgb(118 92 50);
+  --color-brass-deep: rgb(92 72 40);
+  --color-brass-soft: rgb(241 232 214);
+
+  /* Delta / sentiment (§14.6) — always paired with an arrow and text. */
+  --color-good: #0f766e;
+  --color-good-bg: #f0fdfa;
+  --color-good-ring: #99f6e4;
+  --color-bad: #c2410c;
+  --color-bad-bg: #fff7ed;
+  --color-bad-ring: #fed7aa;
+  /* Red = action needed only (§14.3). */
+  --color-alert: #b91c1c;
+  --color-alert-bg: #fef2f2;
+  --color-alert-ring: #fecaca;
+  --color-warn: #b45309;
+  --color-warn-bg: #fffbeb;
+  --color-warn-ring: #fde68a;
+  --color-info: #1d4ed8;
+  --color-info-bg: #eff6ff;
+  --color-info-ring: #bfdbfe;
+
+  /* Single-series charts (§14.4). */
+  --color-steel: #3e5c76;
+  --color-steel-soft: #dfe6ec;
+
+  /* Contract identity — validated categorical set (MCP, CMP, PMP). */
+  --color-mcp: #2b6cb0;
+  --color-cmp: #b7651b;
+  --color-pmp: #8e4a9c;
+
+  --font-sans: var(--font-inter), "Segoe UI Variable", system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
+
+  --radius-control: 6px;
+  --radius-card: 10px;
+
+  --shadow-sheet: 0 1px 2px rgb(42 36 28 / 0.05), 0 12px 32px -18px rgb(42 36 28 / 0.18);
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-feature-settings: "cv11", "ss01";
+    background: var(--color-paper);
+    min-height: 100vh;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brass-deep);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+}
+
+@layer components {
+  /* One surface level: a sheet on the paper. */
+  .sheet {
+    background: var(--color-sheet);
+    border: 1px solid var(--color-rule);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-sheet);
+  }
+
+  .figure {
+    font-family: var(--font-display);
+    font-variant-numeric: lining-nums tabular-nums;
+    font-optical-sizing: auto;
+    letter-spacing: -0.01em;
+  }
+
+  .num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .caption {
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    color: var(--color-ink-3);
+  }
+
+  .definition {
+    text-decoration: underline dotted var(--color-rule);
+    text-underline-offset: 4px;
+    cursor: help;
+  }
+
+  .brass-rail {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--color-brass) 20%, var(--color-brass) 80%, transparent);
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  body {
+    background: white;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .sheet {
+    box-shadow: none;
+    break-inside: avoid;
+  }
 }

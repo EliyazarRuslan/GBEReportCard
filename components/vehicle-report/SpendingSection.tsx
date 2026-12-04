@@ -1,4 +1,4 @@
-import { MetricCard } from '../MetricCard';
+import { MetricCard, MetricGrid } from '../MetricCard';
 import { ReportSection } from '../ReportSection';
 import { formatMoney, formatNumber } from '../../lib/format';
 import type { VehicleSpending } from './types';
@@ -6,7 +6,7 @@ import type { VehicleSpending } from './types';
 export function SpendingSection({ spending }: { spending: VehicleSpending }) {
   return (
     <ReportSection title="Section E — Customer Spending">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <MetricGrid cols={4}>
         <MetricCard label="Contract Billing" value={formatMoney(spending.contractBilling)} variant="default" />
         <MetricCard label="Labor (WO Billing)" value={formatMoney(spending.laborCost)} variant="default" />
         <MetricCard label="Material (WO Billing)" value={formatMoney(spending.materialCost)} variant="default" />
@@ -18,7 +18,7 @@ export function SpendingSection({ spending }: { spending: VehicleSpending }) {
           subtitle={spending.mileageDelta !== null ? `${formatNumber(spending.mileageDelta)} km` : 'No mileage data'}
           variant="default"
         />
-      </div>
+      </MetricGrid>
     </ReportSection>
   );
 }

@@ -25,7 +25,7 @@ export interface OutstandingRecall {
   gb_vehiclemodel: string;
 }
 
-interface PeriodWorkOrder {
+export interface PeriodWorkOrder {
   wonum: string;
   worktype: string;
   status: string;
@@ -64,7 +64,7 @@ function complaintKey(description: string | null): string {
  * mileage but a parts-order WO duplicating the original complaint at the
  * same mileage is the same job.
  */
-function countPerformed(
+export function countPerformed(
   workorders: PeriodWorkOrder[],
   dedupe: 'mileage' | 'mileage+complaint'
 ): number {
@@ -80,7 +80,7 @@ function countPerformed(
   return keys.size;
 }
 
-function lastFinishDate(workorders: PeriodWorkOrder[]): Date | null {
+export function lastFinishDate(workorders: PeriodWorkOrder[]): Date | null {
   let last: Date | null = null;
   for (const wo of workorders) {
     if (wo.actfinish && (!last || wo.actfinish > last)) last = wo.actfinish;
