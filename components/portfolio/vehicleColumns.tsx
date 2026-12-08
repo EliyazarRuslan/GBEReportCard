@@ -70,7 +70,7 @@ export const VEHICLE_COLUMNS: readonly VehicleColumn[] = [
     ),
   },
   {
-    key: 'comebackJobs', header: 'Comeback', title: 'Comeback jobs (CBJ work orders)', align: 'right',
+    key: 'comebackJobs', header: 'Comeback', title: 'Comeback jobs (confirmed in Maximo)', align: 'right',
     render: (r, s) => <Weak score={s} metric="comebackJobs"><span className="num">{r.comebackJobs || <Dash />}</span></Weak>,
   },
   {

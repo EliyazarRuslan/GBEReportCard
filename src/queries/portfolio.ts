@@ -2,6 +2,7 @@ import { query, sql } from '../db';
 import { config } from '../config';
 import { WARRANTY_LINKS_CTE, type WarrantiedVehicle } from './vehicle-list';
 import type { PeriodWorkOrder } from './maintenance';
+import { CONFIRMED_COMEBACK } from './comeback';
 
 /**
  * Set-based versions of the per-vehicle report queries, run once for the
@@ -80,7 +81,7 @@ export interface PortfolioRaw {
   woBilling: WoBillingRow[];
   contractBilling: ContractBillingRow[];
   mileage: MileageRow[];
-  /** Most recent CBJ work order site-wide (any vehicle); null if none ever. */
+  /** Most recent confirmed comeback site-wide (any vehicle); null if none ever. */
   lastComebackCoded: Date | null;
 }
 
@@ -118,17 +119,22 @@ function downtimeIntervals(p: Params): Promise<DowntimeIntervalRow[]> {
   `, p);
 }
 
-/** Comeback (CBJ) and breakdown work orders reported in the period. */
+/**
+ * Comeback and breakdown work orders reported in the period.
+ * Comebacks: the CBJ work type was retired in Oct 2025; comebacks are now
+ * raised as ordinary REPAIR/SERVICE WOs, flagged by Maximo (gb_iscbjprompt)
+ * and confirmed by the workshop (gb_cbjisconfirmed). Only confirmed count.
+ */
 function eventCounts(p: Params): Promise<CountRow[]> {
   return query<CountRow>(`
     ${FLEET_CTE}
     SELECT
       w.assetnum,
-      SUM(CASE WHEN w.worktype = 'CBJ' THEN 1 ELSE 0 END) AS cbj,
+      SUM(CASE WHEN ${CONFIRMED_COMEBACK} THEN 1 ELSE 0 END) AS cbj,
       SUM(CASE WHEN w.worktype = 'BREAKDOWN' THEN 1 ELSE 0 END) AS breakdown
     FROM fleet f
     JOIN workorder w ON w.assetnum = f.assetnum AND w.siteid = f.siteid
-    WHERE w.worktype IN ('CBJ', 'BREAKDOWN')
+    WHERE (w.worktype = 'BREAKDOWN' OR ${CONFIRMED_COMEBACK})
       AND w.reportdate >= @startDate
       AND w.reportdate < @endDate
     GROUP BY w.assetnum
@@ -273,10 +279,10 @@ function mileageReadings(p: Params): Promise<MileageRow[]> {
   `, p);
 }
 
-/** Latest CBJ work order at the site — tells a real zero from a code no longer used. */
+/** Latest confirmed comeback at the site — tells a real zero from comebacks no longer being confirmed. */
 async function lastComebackCoded(): Promise<Date | null> {
   const [row] = await query<{ latest: Date | null }>(`
-    SELECT MAX(reportdate) AS latest FROM workorder WHERE siteid = @siteId AND worktype = 'CBJ'
+    SELECT MAX(w.reportdate) AS latest FROM workorder w WHERE w.siteid = @siteId AND ${CONFIRMED_COMEBACK}
   `, { siteId: { type: sql.VarChar, value: config.siteId } });
   return row?.latest ?? null;
 }

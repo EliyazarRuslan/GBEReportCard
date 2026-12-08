@@ -57,7 +57,7 @@ export interface PortfolioReport {
   period: { startDate: string; endDate: string; days: number };
   vehicles: VehicleKpi[];
   dataNotes: {
-    /** Latest CBJ work order site-wide; before the period start means comebacks are not being coded. */
+    /** Latest confirmed comeback site-wide; before the period start means comebacks are not being confirmed. */
     lastComebackCoded: string | null;
   };
   generatedAt: string;

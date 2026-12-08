@@ -1,6 +1,7 @@
 import { query, sql } from '../db';
 import { config } from '../config';
 import { getDeductionDays } from '../holidays-sg';
+import { CONFIRMED_COMEBACK } from './comeback';
 
 export interface VehicleParameters {
   downtimeDays: number;
@@ -49,15 +50,15 @@ export async function getVehicleParameters(
 
   const { days: totalDays, hours: totalHours } = computeDowntime(woIntervals);
 
-  // CBJ (Comeback Jobs)
+  // Comeback jobs: confirmed comebacks (see CONFIRMED_COMEBACK)
   const [cbj] = await query<{ cnt: number }>(`
     SELECT COUNT(*) AS cnt
-    FROM workorder
-    WHERE siteid = @siteId
-      AND assetnum = @assetnum
-      AND worktype = 'CBJ'
-      AND reportdate >= @startDate
-      AND reportdate < @endDate
+    FROM workorder w
+    WHERE w.siteid = @siteId
+      AND w.assetnum = @assetnum
+      AND ${CONFIRMED_COMEBACK}
+      AND w.reportdate >= @startDate
+      AND w.reportdate < @endDate
   `, {
     siteId: { type: sql.VarChar, value: config.siteId },
     assetnum: { type: sql.VarChar, value: assetnum },

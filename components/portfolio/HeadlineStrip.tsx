@@ -117,9 +117,9 @@ export function HeadlineStrip({ stats, baseline, report, contractMix }: Headline
         value={<span className="num">{formatNumber(stats.comebackJobs)}</span>}
         footer={cbjStale ? (
           <Chip tone="warn" title={lastCbj
-            ? `The CBJ work type was last used on ${formatDate(lastCbj)}, before this period started, so zero here may mean comebacks are not being coded.`
-            : 'The CBJ work type has never been used, so comebacks are not being coded.'}>
-            {lastCbj ? `Last coded ${formatMonthYear(lastCbj)}` : 'Not coded'}
+            ? `The last confirmed comeback was on ${formatDate(lastCbj)}, before this period started, so zero here may mean comebacks are not being confirmed in Maximo.`
+            : 'No comeback has ever been confirmed in Maximo, so comebacks are not being recorded.'}>
+            {lastCbj ? `Last confirmed ${formatMonthYear(lastCbj)}` : 'Not recorded'}
           </Chip>
         ) : `${formatDecimal(stats.comebackPerVehicle, 2)} per vehicle`}
       />

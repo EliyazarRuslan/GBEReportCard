@@ -19,7 +19,7 @@ Context:
 - The default reporting period is the last 12 months
 
 Available data per vehicle:
-- Parameters: downtime days/hours, CBJ (customer breakdown job) count, breakdown count, warranty repair count, avg waiting hours
+- Parameters: downtime days/hours, CBJ (confirmed comeback job) count, breakdown count, warranty repair count, avg waiting hours
 - Maintenance: service count, repair count, outstanding jobs, outstanding recalls
 - Schedule: PM (preventive maintenance) details, overdue status, next service dates
 - Entitlements: agreement-linked craft entitlements with used/balance quantities
