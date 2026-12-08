@@ -22,11 +22,21 @@ interface ReportAssets {
 
 let assets: ReportAssets | null = null;
 
-/** Fonts are inlined so PDFs render identically with no network access. */
+/**
+ * Fonts are inlined so PDFs render identically with no network access.
+ * A missing font file (e.g. dependencies not installed on the server) must
+ * not fail the report: the stylesheet falls back to system fonts.
+ */
 function fontFaceCss(): string {
-  return FONT_FILES.map(({ family, file }) => {
-    const data = fs.readFileSync(path.resolve(process.cwd(), 'node_modules', file)).toString('base64');
-    return `@font-face{font-family:'${family}';font-style:normal;font-weight:100 900;font-display:block;src:url(data:font/woff2;base64,${data}) format('woff2');}`;
+  return FONT_FILES.flatMap(({ family, file }) => {
+    const fontPath = path.resolve(process.cwd(), 'node_modules', file);
+    try {
+      const data = fs.readFileSync(fontPath).toString('base64');
+      return [`@font-face{font-family:'${family}';font-style:normal;font-weight:100 900;font-display:block;src:url(data:font/woff2;base64,${data}) format('woff2');}`];
+    } catch (error) {
+      console.warn(`PDF font ${family} not found at ${fontPath}; using system font. Run npm install.`, error);
+      return [];
+    }
   }).join('\n');
 }
 
