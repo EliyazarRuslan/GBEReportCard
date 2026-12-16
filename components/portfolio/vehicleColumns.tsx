@@ -1,6 +1,7 @@
+import { healthIndex } from '../../lib/portfolio/health-index';
 import type { ReactNode } from 'react';
 import {
-  formatCostPerKm, formatDecimal, formatHours, formatMoneyWhole, formatMonthYear, formatNumber, formatPct,
+  annualMileageLabel, NO_MILEAGE, formatCostPerKm, formatDecimal, formatHours, formatMoneyWhole, formatMonthYear, formatNumber, formatPct,
 } from '../../lib/format';
 import type { SortKey } from '../../lib/portfolio/filter';
 import type { MetricKey, VehicleScore } from '../../lib/portfolio/indicators';
@@ -31,6 +32,16 @@ function Weak({ score, metric, children }: { score: VehicleScore | undefined; me
 }
 
 const money = (v: number) => (v === 0 ? <Dash /> : formatMoneyWhole(v));
+
+function HealthCell({ row }: { row: VehicleKpi }) {
+  const { index, measures } = healthIndex(row);
+  const scores = measures.map(m => `${m.label} ${m.score ?? 'skipped'}`).join(' · ');
+  return (
+    <span className="definition num font-semibold text-ink" title={scores}>
+      {formatDecimal(index)}<span className="sr-only"> out of 100. {scores}</span>
+    </span>
+  );
+}
 
 export const VEHICLE_COLUMNS: readonly VehicleColumn[] = [
   {
@@ -84,8 +95,8 @@ export const VEHICLE_COLUMNS: readonly VehicleColumn[] = [
   },
   { key: 'services', header: 'Services', align: 'right', render: r => <span className="num">{r.services || <Dash />}</span> },
   {
-    key: 'repairs', header: 'Repairs', align: 'right',
-    render: (r, s) => <Weak score={s} metric="repairs"><span className="num">{r.repairs || <Dash />}</span></Weak>,
+    key: 'visits', header: 'Visits', title: 'Workshop stays including services, excluding recalls', align: 'right',
+    render: (r, s) => <Weak score={s} metric="visits"><span className="num">{r.visits || <Dash />}</span></Weak>,
   },
   {
     key: 'totalCost', header: 'Total cost', title: 'Contract billing + chargeable billing', align: 'right',
@@ -97,16 +108,20 @@ export const VEHICLE_COLUMNS: readonly VehicleColumn[] = [
     render: r => <span className="num">{money(r.chargeableBilling)}</span>,
   },
   {
-    key: 'costPerKm', header: 'Cost/km', align: 'right',
-    render: (r, s) => (r.costPerKm === null ? <span className="text-xs text-ink-4" title="Fewer than two mileage readings in the period">no km</span> : (
+    key: 'costPerKm', header: 'Cost/km', title: 'Billing divided by extrapolated period distance', align: 'right', className: 'min-w-[170px]',
+    render: (r, s) => (r.costPerKm === null ? <span className="text-xs text-ink-4" title={NO_MILEAGE}>no km</span> : (
       <span className="block">
         <Weak score={s} metric="costPerKm"><span className="num">{formatCostPerKm(r.costPerKm)}</span></Weak>
-        <span className="num block text-xs text-ink-3">{formatNumber(r.km ?? 0)} km</span>
+        <span className="num block text-xs text-ink-3">{annualMileageLabel(r.kmPerYear)}</span>
       </span>
     )),
   },
   {
     key: 'score', header: 'Performance', title: 'Peer-ranked indicator, 0–100', align: 'left', className: 'min-w-[176px]',
     render: (_r, s) => <IndicatorBadge score={s} />,
+  },
+  {
+    key: 'healthIndex', header: 'Health index', title: 'Weighted health score out of 100', align: 'right',
+    render: r => <HealthCell row={r} />,
   },
 ];

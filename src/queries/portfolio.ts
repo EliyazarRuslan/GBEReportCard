@@ -1,7 +1,9 @@
 import { query, sql } from '../db';
 import { config } from '../config';
 import { WARRANTY_LINKS_CTE, type WarrantiedVehicle } from './vehicle-list';
-import type { PeriodWorkOrder } from './maintenance';
+import type { PeriodWorkOrder } from '../workshop';
+import type { MileageReading } from '../mileage';
+import { ELIGIBLE_VISIT } from './visits';
 import { CONFIRMED_COMEBACK } from './comeback';
 
 /**
@@ -67,9 +69,8 @@ export interface ContractBillingRow {
   total: number;
 }
 
-export interface MileageRow {
+export interface MileageRow extends MileageReading {
   assetnum: string;
-  mileage: number;
 }
 
 export interface PortfolioRaw {
@@ -165,14 +166,10 @@ function waitingTimes(p: Params): Promise<WaitRow[]> {
 function periodWorkOrders(p: Params): Promise<PeriodWoRow[]> {
   return query<PeriodWoRow>(`
     ${FLEET_CTE}
-    SELECT w.assetnum, w.wonum, w.worktype, w.status, w.actfinish, w.gb_mileagereading, w.description
+    SELECT w.assetnum, w.worktype, w.reportdate, w.actfinish, w.gb_mileagereading
     FROM fleet f
     JOIN workorder w ON w.assetnum = f.assetnum AND w.siteid = f.siteid
-    WHERE w.worktype IN ('SERVICE', 'REPAIR')
-      AND w.status <> 'CAN'
-      AND w.actfinish IS NOT NULL
-      AND w.actfinish >= @startDate
-      AND w.actfinish < @endDate
+    WHERE ${ELIGIBLE_VISIT}
   `, p);
 }
 
@@ -264,18 +261,17 @@ function contractBilling(p: Params): Promise<ContractBillingRow[]> {
   `, p);
 }
 
-/** Odometer readings on WOs completed in the period, chronological per vehicle. */
+/** Odometer readings on WOs completed in the period, sorted at assembly. */
 function mileageReadings(p: Params): Promise<MileageRow[]> {
   return query<MileageRow>(`
     ${FLEET_CTE}
-    SELECT w.assetnum, TRY_CONVERT(NUMERIC, w.gb_mileagereading) AS mileage
+    SELECT w.assetnum, w.reportdate, w.actfinish, TRY_CONVERT(NUMERIC, w.gb_mileagereading) AS mileage
     FROM fleet f
     JOIN workorder w ON w.assetnum = f.assetnum AND w.siteid = f.siteid
     WHERE TRY_CONVERT(NUMERIC, w.gb_mileagereading) > 0
       AND w.actfinish IS NOT NULL
       AND w.actfinish >= @startDate
       AND w.actfinish < @endDate
-    ORDER BY w.assetnum, w.actfinish
   `, p);
 }
 

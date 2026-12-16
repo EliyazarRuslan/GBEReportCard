@@ -3,13 +3,14 @@
 import { useMemo } from 'react';
 import useSWR from 'swr';
 import { fetchJson } from '../../lib/fetch-json';
-import { buildBenchmark } from '../../lib/portfolio/benchmark';
+import { buildBenchmark, summarize } from '../../lib/portfolio/benchmark';
 import { portfolioCommentary } from '../../lib/portfolio/commentary';
-import { applyFilters, isFiltered } from '../../lib/portfolio/filter';
+import { applyFilters, isFiltered, type PortfolioFilters } from '../../lib/portfolio/filter';
 import { scoreFleet } from '../../lib/portfolio/indicators';
 import type { PortfolioReport } from '../../lib/portfolio/types';
 import { periodQuery } from '../../lib/report-period';
 import { BenchmarkSection } from './BenchmarkSection';
+import { HealthReference } from './HealthReference';
 import { GroupLens } from './GroupLens';
 import { HeadlineStrip, HeadlineStripSkeleton } from './HeadlineStrip';
 import { Masthead } from './Masthead';
@@ -28,6 +29,20 @@ function LoadError({ message, onRetry }: { message: string; onRetry: () => void 
   );
 }
 
+function useBenchmarks(data: PortfolioReport | undefined, filters: PortfolioFilters) {
+  const all = useMemo(() => data?.vehicles ?? [], [data]);
+  const scores = useMemo(() => scoreFleet(all), [all]);
+  const filtered = useMemo(() => applyFilters(all, filters, scores), [all, filters, scores]);
+  const benchmark = useMemo(() => buildBenchmark(filtered), [filtered]);
+  const portfolio = useMemo(() => summarize(all), [all]);
+  const lensBenchmark = useMemo(
+    () => buildBenchmark(applyFilters(all, { ...filters, group: 'all' }, scores)),
+    [all, filters, scores],
+  );
+  const commentary = useMemo(() => portfolioCommentary(filtered, scores, benchmark), [filtered, scores, benchmark]);
+  return { all, scores, filtered, benchmark, portfolio, lensBenchmark, commentary };
+}
+
 /** Customer Report Card: portfolio KPIs, vehicle indicators and benchmark. */
 export function PortfolioDashboard() {
   const { filters, setFilters, clearFilters, period, setPeriod } = usePortfolioState();
@@ -37,16 +52,7 @@ export function PortfolioDashboard() {
     { revalidateOnFocus: false, keepPreviousData: true },
   );
 
-  const all = useMemo(() => data?.vehicles ?? [], [data]);
-  const scores = useMemo(() => scoreFleet(all), [all]);
-  const filtered = useMemo(() => applyFilters(all, filters, scores), [all, filters, scores]);
-  const benchmark = useMemo(() => buildBenchmark(filtered), [filtered]);
-  const portfolio = useMemo(() => buildBenchmark(all).portfolio, [all]);
-  const lensBenchmark = useMemo(
-    () => buildBenchmark(applyFilters(all, { ...filters, group: 'all' }, scores)),
-    [all, filters, scores],
-  );
-  const commentary = useMemo(() => portfolioCommentary(filtered, scores, benchmark), [filtered, scores, benchmark]);
+  const { all, scores, filtered, benchmark, portfolio, lensBenchmark, commentary } = useBenchmarks(data, filters);
   const filteredView = isFiltered(filters);
 
   return (
@@ -59,12 +65,8 @@ export function PortfolioDashboard() {
         <HeadlineStripSkeleton />
       ) : (
         <>
-          <HeadlineStrip
-            stats={benchmark.portfolio}
-            baseline={filteredView ? portfolio : null}
-            report={data}
-            contractMix={filtered}
-          />
+          <HeadlineStrip stats={benchmark.portfolio} baseline={filteredView ? portfolio : null} report={data} contractMix={filtered} />
+          <HealthReference />
           <GroupLens
             groups={lensBenchmark.groups}
             selected={filters.group}

@@ -14,8 +14,10 @@ import { Segmented } from '../ui/Segmented';
 import { Button, DownloadIcon, SectionHeading } from '../ui/primitives';
 import { VehicleTable } from './VehicleTable';
 
+const DEFAULT_PAGE_SIZE = 50;
+
 /** Measures where a lower value is better start sorted ascending. */
-const ASC_FIRST: readonly SortKey[] = ['vehicleNo', 'customerName', 'mainGroup', 'contract', 'contractEnd', 'comebackJobs', 'avgWaitHours', 'repairs', 'costPerKm'];
+const ASC_FIRST: readonly SortKey[] = ['vehicleNo', 'customerName', 'mainGroup', 'contract', 'contractEnd', 'comebackJobs', 'avgWaitHours', 'visits', 'costPerKm'];
 
 /** Uncontrolled + debounced; remounted (key) when the URL value changes from outside, e.g. Clear filters. */
 function SearchBox({ value, onChange }: { value: string; onChange: (v: string) => void }) {
@@ -48,9 +50,52 @@ interface VehicleSectionProps {
   report: PortfolioReport;
 }
 
+type VehicleControlsProps = Pick<VehicleSectionProps, 'rows' | 'total' | 'filters' | 'onFiltersChange'> & {
+  exportCsv: () => void;
+  clearAll: () => void;
+  clearGen: number;
+};
+
+function VehicleControls({ rows, total, filters, onFiltersChange, exportCsv, clearAll, clearGen }: VehicleControlsProps) {
+  return (
+    <div className="space-y-4 px-5 pb-4 pt-5 sm:px-6">
+      <SectionHeading
+        id="vehicles-heading"
+        index="01"
+        title="List of vehicles with performance indicators"
+        meta={<span className="num">{formatNumber(rows.length)} of {formatNumber(total)} vehicles · worst performers first</span>}
+        aside={<Button onClick={exportCsv} title="Download the filtered list as CSV"><DownloadIcon />Export · {formatNumber(rows.length)} rows</Button>}
+      />
+      <div className="no-print flex flex-wrap items-center gap-2">
+        <SearchBox key={clearGen} value={filters.search} onChange={search => onFiltersChange({ search })} />
+        <label className="sr-only" htmlFor="group-filter">Main group</label>
+        <select id="group-filter" value={filters.group} onChange={e => onFiltersChange({ group: e.target.value as MainGroup | 'all' })}
+          className="min-h-9 rounded-[var(--radius-control)] border border-rule bg-sheet px-2.5 text-[13px] text-ink hover:border-brass">
+          <option value="all">All main groups</option>
+          {MAIN_GROUPS.map(g => <option key={g} value={g}>{g}</option>)}
+        </select>
+        <Segmented label="Contract type" value={filters.contract}
+          options={[{ value: 'all', label: 'All contracts' }, ...CONTRACT_ORDER.map(c => ({ value: c, label: CONTRACT_LABEL[c] }))]}
+          onChange={contract => onFiltersChange({ contract })} />
+        <Segmented label="Euro emission class" value={filters.euro}
+          options={[{ value: 'all', label: 'All Euro' }, ...EURO_CLASSES.map(e => ({ value: e, label: e }))]}
+          onChange={euro => onFiltersChange({ euro })} />
+        <Segmented label="Performance indicator" value={filters.band}
+          options={[{ value: 'all', label: 'All' }, { value: 'lagging', label: 'Lagging' }, { value: 'on-par', label: 'On par' }, { value: 'leading', label: 'Leading' }]}
+          onChange={band => onFiltersChange({ band })} />
+        {isFiltered(filters) && (
+          <button type="button" onClick={clearAll} className="min-h-9 px-2 text-[13px] font-medium text-brass-text hover:text-brass-deep">
+            Clear filters
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function VehicleSection({ rows, total, scores, filters, onFiltersChange, onClear, report }: VehicleSectionProps) {
   const [sort, setSort] = useState<SortState>({ key: 'score', dir: 'asc' });
-  const [pageSize, setPageSize] = useState<number>(50);
+  const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
   // Bumped on Clear filters so the uncontrolled search box remounts empty.
   const [clearGen, setClearGen] = useState(0);
   const clearAll = () => { onClear(); setClearGen(g => g + 1); };
@@ -74,39 +119,8 @@ export function VehicleSection({ rows, total, scores, filters, onFiltersChange, 
 
   return (
     <section aria-labelledby="vehicles-heading" className="sheet overflow-hidden">
-      <div className="space-y-4 px-5 pb-4 pt-5 sm:px-6">
-        <SectionHeading
-          id="vehicles-heading"
-          index="01"
-          title="List of vehicles with performance indicators"
-          meta={<span className="num">{formatNumber(rows.length)} of {formatNumber(total)} vehicles · worst performers first</span>}
-          aside={<Button onClick={exportCsv} title="Download the filtered list as CSV"><DownloadIcon />Export · {formatNumber(rows.length)} rows</Button>}
-        />
-        <div className="no-print flex flex-wrap items-center gap-2">
-          <SearchBox key={clearGen} value={filters.search} onChange={search => onFiltersChange({ search })} />
-          <label className="sr-only" htmlFor="group-filter">Main group</label>
-          <select id="group-filter" value={filters.group} onChange={e => onFiltersChange({ group: e.target.value as MainGroup | 'all' })}
-            className="min-h-9 rounded-[var(--radius-control)] border border-rule bg-sheet px-2.5 text-[13px] text-ink hover:border-brass">
-            <option value="all">All main groups</option>
-            {MAIN_GROUPS.map(g => <option key={g} value={g}>{g}</option>)}
-          </select>
-          <Segmented label="Contract type" value={filters.contract}
-            options={[{ value: 'all', label: 'All contracts' }, ...CONTRACT_ORDER.map(c => ({ value: c, label: CONTRACT_LABEL[c] }))]}
-            onChange={contract => onFiltersChange({ contract })} />
-          <Segmented label="Euro emission class" value={filters.euro}
-            options={[{ value: 'all', label: 'All Euro' }, ...EURO_CLASSES.map(e => ({ value: e, label: e }))]}
-            onChange={euro => onFiltersChange({ euro })} />
-          <Segmented label="Performance indicator" value={filters.band}
-            options={[{ value: 'all', label: 'All' }, { value: 'lagging', label: 'Lagging' }, { value: 'on-par', label: 'On par' }, { value: 'leading', label: 'Leading' }]}
-            onChange={band => onFiltersChange({ band })} />
-          {isFiltered(filters) && (
-            <button type="button" onClick={clearAll} className="min-h-9 px-2 text-[13px] font-medium text-brass-text hover:text-brass-deep">
-              Clear filters
-            </button>
-          )}
-        </div>
-      </div>
-
+      <VehicleControls rows={rows} total={total} filters={filters} onFiltersChange={onFiltersChange}
+        exportCsv={exportCsv} clearAll={clearAll} clearGen={clearGen} />
       {rows.length === 0 ? (
         <div className="border-t border-rule-soft px-6 py-12 text-center">
           <p className="text-sm font-medium text-ink">No vehicles match these filters</p>

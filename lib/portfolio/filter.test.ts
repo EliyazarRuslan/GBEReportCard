@@ -37,3 +37,10 @@ test('sort by text is locale-aware and does not mutate the input', () => {
   assert.deepEqual(sortRows(rows, { key: 'customerName', dir: 'asc' }, scores).map(r => r.vehicleNo), ['GBA1', 'GBC3', 'GBB2']);
   assert.deepEqual(rows.map(r => r.vehicleNo), before);
 });
+
+test('sort health independently of the peer indicator', () => {
+  const high = kpi();
+  const low = kpi({ visits: 25 });
+  const rows = [high, low];
+  assert.deepEqual(sortRows(rows, { key: 'healthIndex', dir: 'asc' }, new Map()), [low, high]);
+});

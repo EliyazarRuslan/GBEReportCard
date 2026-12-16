@@ -1,6 +1,6 @@
 import { MetricCard, MetricGrid } from '../MetricCard';
 import { ReportSection } from '../ReportSection';
-import { formatMoney, formatNumber } from '../../lib/format';
+import { annualMileageLabel, formatMoney } from '../../lib/format';
 import type { VehicleSpending } from './types';
 
 export function SpendingSection({ spending }: { spending: VehicleSpending }) {
@@ -15,7 +15,7 @@ export function SpendingSection({ spending }: { spending: VehicleSpending }) {
         <MetricCard
           label="Cost / KM"
           value={spending.costPerKm !== null ? formatMoney(spending.costPerKm) : '—'}
-          subtitle={spending.mileageDelta !== null ? `${formatNumber(spending.mileageDelta)} km` : 'No mileage data'}
+          subtitle={annualMileageLabel(spending.mileagePerYear)}
           variant="default"
         />
       </MetricGrid>

@@ -35,10 +35,10 @@ function Tile({ label, title, value, delta, footer, hero = false }: {
   label: string; title?: string; value: ReactNode; delta?: ReactNode; footer?: ReactNode; hero?: boolean;
 }) {
   return (
-    <div className={`flex min-w-0 flex-col justify-between gap-3 px-5 py-5 ${hero ? 'lg:pr-8' : ''}`}>
+    <div className={`flex min-w-0 flex-col justify-between gap-3 px-3 py-5 sm:px-5 2xl:px-3 ${hero ? '2xl:pr-8' : ''}`}>
       <p className={`caption ${title ? 'definition' : ''}`} title={title}>{label}</p>
       <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span className={`figure whitespace-nowrap font-semibold text-ink ${hero ? 'text-[56px] leading-[56px]' : 'text-[28px] leading-8'}`}>
+        <span className={`figure whitespace-nowrap font-semibold text-ink ${hero ? 'text-[34px] leading-10 lg:text-[42px] 2xl:text-[56px] 2xl:leading-[56px]' : 'text-[22px] leading-8 lg:text-[28px] 2xl:text-[24px]'}`}>
           {value}
         </span>
         {delta}
@@ -63,46 +63,22 @@ interface HeadlineStripProps {
   contractMix: readonly VehicleKpi[];
 }
 
-/** The one KPI strip (§14.1): fleet uptime is the decision number, leftmost. */
-export function HeadlineStrip({ stats, baseline, report, contractMix }: HeadlineStripProps) {
+function WorkshopTiles({ stats, baseline: b, report }: HeadlineStripProps) {
   const lastCbj = report.dataNotes.lastComebackCoded;
   const cbjStale = !lastCbj || new Date(lastCbj) < new Date(report.period.startDate);
-  const b = baseline;
-
   return (
-    <section aria-label="Headline figures" className="sheet grid grid-cols-2 divide-rule-soft overflow-hidden md:grid-cols-4 lg:grid-cols-[1.7fr_repeat(6,minmax(0,1fr))] lg:divide-x [&>*]:border-rule-soft max-lg:[&>*]:border-b">
-      <div className="col-span-2 md:col-span-4 lg:col-span-1 bg-wash">
-        <Tile
-          hero
-          label="Fleet uptime"
-          title="Period days less workshop downtime days, averaged per vehicle. Downtime runs from WO registration to workshop completion; Sundays and public holidays count as 0, Saturdays as half."
-          value={formatPct(stats.uptimePct)}
-          delta={b && <Delta value={stats.uptimePct} base={b.uptimePct} sentiment="higher-better" unit="pts" />}
-          footer={<span className="num">{formatDecimal(stats.downtimeDaysPerVehicle)} downtime days per vehicle</span>}
-        />
-      </div>
-      <Tile
-        label="Vehicles"
-        value={<span className="num">{formatNumber(stats.vehicles)}</span>}
-        footer={contractMixText(contractMix)}
-      />
-      <Tile
-        label="Billing"
-        title="Contract billing plus chargeable (customer-invoiced) work-order billing in the period."
-        value={formatMoneyCompact(stats.totalCost)}
-        footer={`Contract ${formatMoneyCompact(stats.contractBilling)} · Chargeable ${formatMoneyCompact(stats.chargeableBilling)}`}
-      />
+    <>
       <Tile
         label="Cost per km"
-        title="Total billing over odometer distance, for vehicles with at least two mileage readings in the period."
+        title="Billing divided by extrapolated period distance. Check-in readings must be over 100 km and at least a day apart."
         value={formatCostPerKm(stats.costPerKm)}
         delta={b && <Delta value={stats.costPerKm} base={b.costPerKm} sentiment="lower-better" unit="pct" />}
         footer={<span className="num">{formatNumber(stats.vehiclesWithKm)} vehicles with mileage</span>}
       />
       <Tile
-        label="Repairs per vehicle"
-        value={formatDecimal(stats.repairsPerVehicle)}
-        delta={b && <Delta value={stats.repairsPerVehicle} base={b.repairsPerVehicle} sentiment="lower-better" unit="pct" />}
+        label="Visits per vehicle"
+        value={formatDecimal(stats.visitsPerVehicle)}
+        delta={b && <Delta value={stats.visitsPerVehicle} base={b.visitsPerVehicle} sentiment="lower-better" unit="pct" />}
         footer={`Services ${formatDecimal(stats.servicesPerVehicle)} per vehicle`}
       />
       <Tile
@@ -123,17 +99,58 @@ export function HeadlineStrip({ stats, baseline, report, contractMix }: Headline
           </Chip>
         ) : `${formatDecimal(stats.comebackPerVehicle, 2)} per vehicle`}
       />
+    </>
+  );
+}
+
+/** The one KPI strip (§14.1): fleet uptime is the decision number, leftmost. */
+export function HeadlineStrip(props: HeadlineStripProps) {
+  const { stats, baseline: b, contractMix } = props;
+
+  return (
+    <section aria-label="Headline figures" className="sheet grid grid-cols-2 divide-rule-soft overflow-hidden md:grid-cols-4 2xl:grid-cols-[1.6fr_repeat(7,minmax(0,1fr))] 2xl:divide-x [&>*]:border-rule-soft max-2xl:[&>*]:border-b">
+      <div className="min-w-0 bg-wash">
+        <Tile
+          hero
+          label="Fleet uptime"
+          title="Period days less workshop downtime days, averaged per vehicle. Downtime runs from WO registration to workshop completion; Sundays and public holidays count as 0, Saturdays as half."
+          value={formatPct(stats.uptimePct)}
+          delta={b && <Delta value={stats.uptimePct} base={b.uptimePct} sentiment="higher-better" unit="pts" />}
+          footer={<span className="num">{formatDecimal(stats.downtimeDaysPerVehicle)} downtime days per vehicle</span>}
+        />
+      </div>
+      <Tile
+        label="Health index"
+        title="Mean of the vehicle health indices in this selection."
+        value={formatDecimal(stats.healthIndex)}
+        delta={b && <Delta value={stats.healthIndex} base={b.healthIndex} sentiment="higher-better" unit="pts" />}
+        footer="Out of 100"
+      />
+      <Tile
+        label="Vehicles"
+        value={<span className="num">{formatNumber(stats.vehicles)}</span>}
+        footer={contractMixText(contractMix)}
+      />
+      <Tile
+        label="Billing"
+        title="Contract billing plus chargeable (customer-invoiced) work-order billing in the period."
+        value={formatMoneyCompact(stats.totalCost)}
+        footer={`Contract ${formatMoneyCompact(stats.contractBilling)} · Chargeable ${formatMoneyCompact(stats.chargeableBilling)}`}
+      />
+      <WorkshopTiles {...props} />
     </section>
   );
 }
 
+const TILE_COUNT = 8;
+
 export function HeadlineStripSkeleton() {
   return (
-    <div className="sheet grid grid-cols-2 gap-6 px-5 py-6 lg:grid-cols-7" aria-busy="true" aria-label="Loading headline figures">
-      {Array.from({ length: 7 }, (_, i) => (
+    <div className="sheet grid grid-cols-2 gap-6 px-5 py-6 md:grid-cols-4 2xl:grid-cols-8" aria-busy="true" aria-label="Loading headline figures">
+      {Array.from({ length: TILE_COUNT }, (_, i) => (
         <div key={i} className="space-y-3">
           <Skeleton className="h-3 w-20" />
-          <Skeleton className={i === 0 ? 'h-14 w-40' : 'h-8 w-24'} />
+          <Skeleton className={i === 0 ? 'h-14 w-32' : 'h-8 w-24'} />
           <Skeleton className="h-3 w-28" />
         </div>
       ))}

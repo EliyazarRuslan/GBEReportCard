@@ -18,7 +18,7 @@ interface Measure {
 /** Zero-based magnitudes only (§14.4): bars for counts and money, uptime as text. */
 const MEASURES: readonly Measure[] = [
   { key: 'downtime', label: 'Downtime', unit: 'days per vehicle', value: s => s.downtimeDaysPerVehicle, format: v => formatDecimal(v) },
-  { key: 'repairs', label: 'Repairs', unit: 'per vehicle', value: s => s.repairsPerVehicle, format: v => formatDecimal(v) },
+  { key: 'visits', label: 'Visits', unit: 'per vehicle', value: s => s.visitsPerVehicle, format: v => formatDecimal(v) },
   { key: 'costkm', label: 'Cost per km', unit: 'SGD', value: s => s.costPerKm, format: v => formatCostPerKm(v) },
 ];
 
@@ -46,6 +46,46 @@ interface GroupLensProps {
   commentary: readonly CommentLine[];
 }
 
+function GroupRow({ group: g, selected, onSelect, maxes }: Pick<GroupLensProps, 'selected' | 'onSelect'> & {
+  group: GroupBenchmark;
+  maxes: readonly number[];
+}) {
+  const active = selected === g.mainGroup;
+  const dimmed = selected !== 'all' && !active;
+  return (
+    <tr
+      className={`group transition-opacity duration-150 ${dimmed ? 'opacity-45 hover:opacity-80' : ''}`}
+    >
+      <th scope="row" className={`border-t border-rule-soft py-2.5 pr-4 font-normal ${active ? 'bg-brass-soft/60' : 'group-hover:bg-wash'}`}>
+        <button
+          type="button"
+          aria-pressed={active}
+          onClick={() => onSelect(active ? 'all' : g.mainGroup)}
+          className="flex w-full cursor-pointer items-center gap-2 text-left text-sm font-semibold text-ink hover:text-brass-text"
+        >
+          <span className={`h-4 w-[3px] rounded-full ${active ? 'bg-brass' : 'bg-transparent'}`} aria-hidden />
+          {g.mainGroup}
+        </button>
+      </th>
+      <td className={`num border-t border-rule-soft py-2.5 pr-4 text-right text-[13px] text-ink-2 ${active ? 'bg-brass-soft/60' : 'group-hover:bg-wash'}`}>
+        {formatNumber(g.total.vehicles)}
+      </td>
+      <td className={`num border-t border-rule-soft py-2.5 pr-6 text-right text-[13px] font-semibold text-ink ${active ? 'bg-brass-soft/60' : 'group-hover:bg-wash'}`}>
+        {formatPct(g.total.uptimePct)}
+      </td>
+      {MEASURES.map((m, i) => {
+        const v = m.value(g.total);
+        return (
+          <td key={m.key} className={`border-t border-rule-soft py-2.5 pr-4 ${active ? 'bg-brass-soft/60' : 'group-hover:bg-wash'}`}
+            title={`${g.mainGroup} · ${m.label}: ${m.format(v)}`}>
+            <Bar value={v} max={maxes[i]} label={m.format(v)} active={active} />
+          </td>
+        );
+      })}
+    </tr>
+  );
+}
+
 /** Main groups side by side on the measures that separate them; a row click filters the page. */
 export function GroupLens({ groups, selected, onSelect, commentary }: GroupLensProps) {
   const maxes = MEASURES.map(m => Math.max(0, ...groups.map(g => m.value(g.total) ?? 0)));
@@ -60,7 +100,7 @@ export function GroupLens({ groups, selected, onSelect, commentary }: GroupLensP
         />
         <div className="relative mt-5 overflow-x-auto">
           <table className="w-full min-w-[720px] border-separate border-spacing-0 text-left">
-            <caption className="sr-only">Uptime, downtime, repairs and cost per km by main group</caption>
+            <caption className="sr-only">Uptime, downtime, visits and cost per km by main group</caption>
             <thead>
               <tr className="text-xs text-ink-3">
                 <th scope="col" className="pb-2 pr-4 font-medium">Main group</th>
@@ -74,43 +114,9 @@ export function GroupLens({ groups, selected, onSelect, commentary }: GroupLensP
               </tr>
             </thead>
             <tbody>
-              {groups.map(g => {
-                const active = selected === g.mainGroup;
-                const dimmed = selected !== 'all' && !active;
-                return (
-                  <tr
-                    key={g.mainGroup}
-                    className={`group transition-opacity duration-150 ${dimmed ? 'opacity-45 hover:opacity-80' : ''}`}
-                  >
-                    <th scope="row" className={`border-t border-rule-soft py-2.5 pr-4 font-normal ${active ? 'bg-brass-soft/60' : 'group-hover:bg-wash'}`}>
-                      <button
-                        type="button"
-                        aria-pressed={active}
-                        onClick={() => onSelect(active ? 'all' : g.mainGroup)}
-                        className="flex w-full cursor-pointer items-center gap-2 text-left text-sm font-semibold text-ink hover:text-brass-text"
-                      >
-                        <span className={`h-4 w-[3px] rounded-full ${active ? 'bg-brass' : 'bg-transparent'}`} aria-hidden />
-                        {g.mainGroup}
-                      </button>
-                    </th>
-                    <td className={`num border-t border-rule-soft py-2.5 pr-4 text-right text-[13px] text-ink-2 ${active ? 'bg-brass-soft/60' : 'group-hover:bg-wash'}`}>
-                      {formatNumber(g.total.vehicles)}
-                    </td>
-                    <td className={`num border-t border-rule-soft py-2.5 pr-6 text-right text-[13px] font-semibold text-ink ${active ? 'bg-brass-soft/60' : 'group-hover:bg-wash'}`}>
-                      {formatPct(g.total.uptimePct)}
-                    </td>
-                    {MEASURES.map((m, i) => {
-                      const v = m.value(g.total);
-                      return (
-                        <td key={m.key} className={`border-t border-rule-soft py-2.5 pr-4 ${active ? 'bg-brass-soft/60' : 'group-hover:bg-wash'}`}
-                          title={`${g.mainGroup} · ${m.label}: ${m.format(v)}`}>
-                          <Bar value={v} max={maxes[i]} label={m.format(v)} active={active} />
-                        </td>
-                      );
-                    })}
-                  </tr>
-                );
-              })}
+              {groups.map(group => (
+                <GroupRow key={group.mainGroup} group={group} selected={selected} onSelect={onSelect} maxes={maxes} />
+              ))}
             </tbody>
           </table>
         </div>

@@ -42,14 +42,18 @@ export interface VehicleKpi {
   avgWaitHours: number | null;
   waitTickets: number;
   services: number;
-  repairs: number;
+  visits: number;
   contractBilling: number;
   /** WO billing invoiced to the customer: labour + material + misc. */
   chargeableBilling: number;
   /** Contract billing + chargeable billing. */
   totalCost: number;
-  /** Odometer distance covered within the period; null when fewer than two valid readings. */
+  /** Raw odometer delta. All distances are null without two distinct visits at least a day apart. */
   km: number | null;
+  /** Annualised distance, rounded to whole kilometres. */
+  kmPerYear: number | null;
+  /** Full-precision estimated period distance used for cost/km. */
+  kmPeriod: number | null;
   costPerKm: number | null;
 }
 

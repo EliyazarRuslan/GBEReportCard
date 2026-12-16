@@ -90,7 +90,7 @@ export function formatNumber(v: number): string {
   return integerFormatter.format(v);
 }
 
-/** One decimal for averages (e.g. 2.3 repairs per vehicle). */
+/** One decimal for averages (e.g. 2.3 visits per vehicle). */
 export function formatDecimal(v: number | null | undefined, digits = 1): string {
   if (v === null || v === undefined || !Number.isFinite(v)) return EM_DASH;
   return v.toLocaleString('en-SG', { minimumFractionDigits: digits, maximumFractionDigits: digits });
@@ -110,4 +110,11 @@ export function formatHours(v: number | null | undefined): string {
 export function formatKm(v: number | null | undefined): string {
   if (v === null || v === undefined) return EM_DASH;
   return `${integerFormatter.format(Math.round(v))} km`;
+}
+
+/** Fewer than two visits with a reading, or readings that imply an impossible distance. */
+export const NO_MILEAGE = 'Not enough reliable mileage readings in period';
+
+export function annualMileageLabel(km: number | null): string {
+  return km === null ? NO_MILEAGE : `${formatKm(km)} per year (extrapolated)`;
 }

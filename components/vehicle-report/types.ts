@@ -33,8 +33,8 @@ export interface OutstandingJob {
 export interface VehicleMaintenance {
   serviceCount: number;
   lastServiceDate: string | null;
-  repairCount: number;
-  lastRepairDate: string | null;
+  visitCount: number;
+  lastVisitDate: string | null;
   outstandingJobs: OutstandingJob[];
 }
 
@@ -73,6 +73,7 @@ export interface VehicleSpending {
   materialCost: number;
   miscCost: number;
   totalCost: number;
+  mileagePerYear: number | null;
   mileageDelta: number | null;
   costPerKm: number | null;
 }

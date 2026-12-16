@@ -16,7 +16,7 @@ function BreakdownRow({ v }: { v: FleetVehicleRow }) {
       <td className="py-2 px-2 text-right">{v.parameters.downtimeDays}d</td>
       <td className="py-2 px-2 text-right">{v.parameters.cbjCount}</td>
       <td className="py-2 px-2 text-right">{v.maintenance.serviceCount}</td>
-      <td className="py-2 px-2 text-right">{v.maintenance.repairCount}</td>
+      <td className="py-2 px-2 text-right">{v.maintenance.visitCount}</td>
       <td className="py-2 px-2 text-right">{formatMoney(v.spending.totalCost)}</td>
       <td className="py-2 px-2 text-center">
         <StatusBadge
@@ -40,7 +40,7 @@ export function VehicleBreakdownSection({ vehicles }: { vehicles: FleetVehicleRo
               <th className="text-right py-2 px-2 text-ink-3 font-medium">Downtime</th>
               <th className="text-right py-2 px-2 text-ink-3 font-medium">CBJ</th>
               <th className="text-right py-2 px-2 text-ink-3 font-medium">Services</th>
-              <th className="text-right py-2 px-2 text-ink-3 font-medium">Repairs</th>
+              <th className="text-right py-2 px-2 text-ink-3 font-medium">Visits</th>
               <th className="text-right py-2 px-2 text-ink-3 font-medium">Total Cost</th>
               <th className="text-center py-2 px-2 text-ink-3 font-medium">Schedule</th>
             </tr>

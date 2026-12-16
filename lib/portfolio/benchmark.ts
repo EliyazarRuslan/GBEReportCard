@@ -1,3 +1,4 @@
+import { healthIndex } from './health-index';
 import { CONTRACT_ORDER, MAIN_GROUPS } from './groups';
 import type { ContractCode, MainGroup, VehicleKpi } from './types';
 
@@ -6,6 +7,7 @@ export interface BenchmarkStats {
   vehicles: number;
   /** Mean uptime % per vehicle; null for an empty set. */
   uptimePct: number | null;
+  healthIndex: number | null;
   downtimeDaysPerVehicle: number;
   comebackJobs: number;
   comebackPerVehicle: number;
@@ -14,17 +16,17 @@ export interface BenchmarkStats {
   waitTickets: number;
   services: number;
   servicesPerVehicle: number;
-  repairs: number;
-  repairsPerVehicle: number;
+  visits: number;
+  visitsPerVehicle: number;
   totalCost: number;
   contractBilling: number;
   chargeableBilling: number;
   costPerVehicle: number;
   contractPerVehicle: number;
   chargeablePerVehicle: number;
-  /** Fleet cost over fleet km, vehicles with mileage only. */
+  /** Period billing over estimated period distance for vehicles with usable mileage. */
   costPerKm: number | null;
-  km: number;
+  kmPerYear: number;
   vehiclesWithKm: number;
 }
 
@@ -49,21 +51,30 @@ const sum = (rows: readonly VehicleKpi[], pick: (r: VehicleKpi) => number): numb
 
 const perVehicle = (total: number, n: number): number => (n > 0 ? total / n : 0);
 
+export function mileageStats(rows: readonly VehicleKpi[]) {
+  const eligible = rows.filter(r => r.kmPeriod !== null && r.kmPeriod > 0);
+  const km = sum(eligible, r => r.kmPeriod ?? 0);
+  return {
+    costPerKm: km > 0 ? sum(eligible, r => r.totalCost) / km : null,
+    kmPerYear: sum(eligible, r => r.kmPerYear ?? 0),
+    vehiclesWithKm: eligible.length,
+  };
+}
+
 export function summarize(rows: readonly VehicleKpi[]): BenchmarkStats {
   const n = rows.length;
   const ticketed = rows.filter(r => r.avgWaitHours !== null && r.waitTickets > 0);
   const waitTickets = sum(ticketed, r => r.waitTickets);
-  const withKm = rows.filter(r => r.km !== null && r.km > 0);
-  const km = sum(withKm, r => r.km ?? 0);
   const comebackJobs = sum(rows, r => r.comebackJobs);
   const services = sum(rows, r => r.services);
-  const repairs = sum(rows, r => r.repairs);
+  const visits = sum(rows, r => r.visits);
   const totalCost = sum(rows, r => r.totalCost);
   const contractBilling = sum(rows, r => r.contractBilling);
   const chargeableBilling = sum(rows, r => r.chargeableBilling);
 
   return {
     vehicles: n,
+    healthIndex: n > 0 ? sum(rows, r => healthIndex(r).index) / n : null,
     uptimePct: n > 0 ? sum(rows, r => r.uptimePct) / n : null,
     downtimeDaysPerVehicle: perVehicle(sum(rows, r => r.downtimeDays), n),
     comebackJobs,
@@ -72,17 +83,15 @@ export function summarize(rows: readonly VehicleKpi[]): BenchmarkStats {
     waitTickets,
     services,
     servicesPerVehicle: perVehicle(services, n),
-    repairs,
-    repairsPerVehicle: perVehicle(repairs, n),
+    visits,
+    visitsPerVehicle: perVehicle(visits, n),
     totalCost,
     contractBilling,
     chargeableBilling,
     costPerVehicle: perVehicle(totalCost, n),
     contractPerVehicle: perVehicle(contractBilling, n),
     chargeablePerVehicle: perVehicle(chargeableBilling, n),
-    costPerKm: km > 0 ? sum(withKm, r => r.totalCost) / km : null,
-    km,
-    vehiclesWithKm: withKm.length,
+    ...mileageStats(rows),
   };
 }
 

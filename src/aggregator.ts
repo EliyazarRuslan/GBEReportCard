@@ -35,7 +35,7 @@ export interface FleetSummary {
   totalCBJ: number;
   totalBreakdown: number;
   totalServiceCount: number;
-  totalRepairCount: number;
+  totalVisitCount: number;
   totalContractBilling: number;
   totalLaborCost: number;
   totalMaterialCost: number;
@@ -94,34 +94,7 @@ export async function buildVehicleReport(
   };
 }
 
-/**
- * Build fleet summary from individual vehicle reports.
- */
-export function buildFleetSummary(vehicles: VehicleReport[]): FleetSummary {
-  const totalDowntimeDays = vehicles.reduce((s, v) => s + v.parameters.downtimeDays, 0);
-  const totalDowntimeHours = vehicles.reduce((s, v) => s + v.parameters.downtimeHours, 0);
-  const totalCBJ = vehicles.reduce((s, v) => s + v.parameters.cbjCount, 0);
-  const totalBreakdown = vehicles.reduce((s, v) => s + v.parameters.breakdownCount, 0);
-  const totalServiceCount = vehicles.reduce((s, v) => s + v.maintenance.serviceCount, 0);
-  const totalRepairCount = vehicles.reduce((s, v) => s + v.maintenance.repairCount, 0);
-  const totalContractBilling = vehicles.reduce((s, v) => s + v.spending.contractBilling, 0);
-  const totalLaborCost = vehicles.reduce((s, v) => s + v.spending.laborCost, 0);
-  const totalMaterialCost = vehicles.reduce((s, v) => s + v.spending.materialCost, 0);
-  const totalMiscCost = vehicles.reduce((s, v) => s + v.spending.miscCost, 0);
-  const totalCost = totalContractBilling + totalLaborCost + totalMaterialCost + totalMiscCost;
-
-  // Average cost per km (only vehicles with valid mileage data)
-  const validCostPerKm = vehicles.filter(v => v.spending.costPerKm !== null);
-  const avgCostPerKm = validCostPerKm.length > 0
-    ? Math.round(validCostPerKm.reduce((s, v) => s + v.spending.costPerKm!, 0) / validCostPerKm.length * 100) / 100
-    : null;
-
-  // Overdue vehicles
-  const overdueVehicles = vehicles
-    .filter(v => v.schedule.serviceOverdue)
-    .map(v => v.vehicle.assetnum);
-
-  // Worst performers
+function worstPerformers(vehicles: readonly VehicleReport[]) {
   const worstDowntime = vehicles.length > 0
     ? vehicles.reduce((worst, v) =>
         v.parameters.downtimeDays > (worst?.days ?? 0)
@@ -140,6 +113,36 @@ export function buildFleetSummary(vehicles: VehicleReport[]): FleetSummary {
       )
     : null;
 
+  return { worstDowntime, worstCBJ };
+}
+
+/**
+ * Build fleet summary from individual vehicle reports.
+ */
+export function buildFleetSummary(vehicles: VehicleReport[]): FleetSummary {
+  const totalDowntimeDays = vehicles.reduce((s, v) => s + v.parameters.downtimeDays, 0);
+  const totalDowntimeHours = vehicles.reduce((s, v) => s + v.parameters.downtimeHours, 0);
+  const totalCBJ = vehicles.reduce((s, v) => s + v.parameters.cbjCount, 0);
+  const totalBreakdown = vehicles.reduce((s, v) => s + v.parameters.breakdownCount, 0);
+  const totalServiceCount = vehicles.reduce((s, v) => s + v.maintenance.serviceCount, 0);
+  const totalVisitCount = vehicles.reduce((s, v) => s + v.maintenance.visitCount, 0);
+  const totalContractBilling = vehicles.reduce((s, v) => s + v.spending.contractBilling, 0);
+  const totalLaborCost = vehicles.reduce((s, v) => s + v.spending.laborCost, 0);
+  const totalMaterialCost = vehicles.reduce((s, v) => s + v.spending.materialCost, 0);
+  const totalMiscCost = vehicles.reduce((s, v) => s + v.spending.miscCost, 0);
+  const totalCost = totalContractBilling + totalLaborCost + totalMaterialCost + totalMiscCost;
+
+  // Customer fleet reports average individual prices with usable extrapolations.
+  const validCostPerKm = vehicles.filter(v => v.spending.costPerKm !== null);
+  const avgCostPerKm = validCostPerKm.length > 0
+    ? Math.round(validCostPerKm.reduce((s, v) => s + v.spending.costPerKm!, 0) / validCostPerKm.length * 100) / 100
+    : null;
+
+  // Overdue vehicles
+  const overdueVehicles = vehicles
+    .filter(v => v.schedule.serviceOverdue)
+    .map(v => v.vehicle.assetnum);
+
   return {
     totalDowntimeDays: Math.round(totalDowntimeDays * 10) / 10,
     totalDowntimeHours,
@@ -148,7 +151,7 @@ export function buildFleetSummary(vehicles: VehicleReport[]): FleetSummary {
     totalCBJ,
     totalBreakdown,
     totalServiceCount,
-    totalRepairCount,
+    totalVisitCount,
     totalContractBilling: Math.round(totalContractBilling * 100) / 100,
     totalLaborCost: Math.round(totalLaborCost * 100) / 100,
     totalMaterialCost: Math.round(totalMaterialCost * 100) / 100,
@@ -156,8 +159,7 @@ export function buildFleetSummary(vehicles: VehicleReport[]): FleetSummary {
     totalCost: Math.round(totalCost * 100) / 100,
     avgCostPerKm,
     overdueVehicles,
-    worstDowntime,
-    worstCBJ,
+    ...worstPerformers(vehicles),
   };
 }
 

@@ -37,8 +37,8 @@ export function MaintenanceSection({ maintenance }: { maintenance: VehicleMainte
       <MetricGrid cols={4}>
         <MetricCard label="Services" value={maintenance.serviceCount} variant="default" />
         <MetricCard label="Last Service" value={formatDate(maintenance.lastServiceDate)} variant="default" />
-        <MetricCard label="Repairs" value={maintenance.repairCount} variant="default" />
-        <MetricCard label="Last Repair" value={formatDate(maintenance.lastRepairDate)} variant="default" />
+        <MetricCard label="Visits" value={maintenance.visitCount} variant="default" />
+        <MetricCard label="Last Visit" value={formatDate(maintenance.lastVisitDate)} variant="default" />
       </MetricGrid>
       {maintenance.outstandingJobs.length > 0 && <OutstandingJobsTable jobs={maintenance.outstandingJobs} />}
     </ReportSection>

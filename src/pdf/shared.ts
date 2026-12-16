@@ -43,7 +43,7 @@ const DOWNTIME_ACTION_PER_YEAR = 50;
 export const COUNT_LIMITS = { watch: 0, action: 3 } as const;
 export const WAIT_HOURS_LIMITS = { watch: 48, action: 120 } as const;
 
-const DAY_MS = 86_400_000;
+export { periodDaysOf } from '../mileage';
 
 export function figure(fields: Omit<Figure, 'toneLabel'>): Figure {
   return { ...fields, toneLabel: TONE_LABEL[fields.tone] };
@@ -54,10 +54,6 @@ export function toneFor(value: number, watchAbove: number, actionAbove: number):
   if (value > actionAbove) return 'action';
   if (value > watchAbove) return 'watch';
   return 'good';
-}
-
-export function periodDaysOf(start: Date | string, end: Date | string): number {
-  return Math.max(1, Math.round((new Date(end).getTime() - new Date(start).getTime()) / DAY_MS));
 }
 
 export function downtimeTone(downtimeDays: number, periodDays: number): Tone {

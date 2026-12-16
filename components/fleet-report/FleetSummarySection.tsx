@@ -18,7 +18,7 @@ export function FleetSummarySection({ summary }: { summary: FleetSummary }) {
         <MetricCard label="Comeback Jobs" value={summary.totalCBJ} variant={cbjVariant(summary.totalCBJ)} />
         <MetricCard label="Breakdown" value={summary.totalBreakdown} variant={summary.totalBreakdown > 0 ? 'warning' : 'success'} />
         <MetricCard label="Total Services" value={summary.totalServiceCount} variant="default" />
-        <MetricCard label="Total Repairs" value={summary.totalRepairCount} variant="default" />
+        <MetricCard label="Total Visits" value={summary.totalVisitCount} variant="default" />
         <MetricCard label="Total Cost" value={formatMoney(summary.totalCost)} variant={summary.totalCost > 50000 ? 'warning' : 'default'} />
         <MetricCard label="Avg Cost/KM" value={summary.avgCostPerKm !== null ? formatMoney(summary.avgCostPerKm) : '—'} variant="default" />
       </MetricGrid>

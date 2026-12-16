@@ -20,10 +20,12 @@ Context:
 
 Available data per vehicle:
 - Parameters: downtime days/hours, CBJ (confirmed comeback job) count, breakdown count, warranty repair count, avg waiting hours
-- Maintenance: service count, repair count, outstanding jobs, outstanding recalls
+- Maintenance: service count, workshop visit count, last service and visit dates, outstanding jobs, outstanding recalls
+- Visits combine completed service and repair work within 100 km of the lowest reading per stay. Exclude cancellations and CD recalls. Services are a subset of visits.
 - Schedule: PM (preventive maintenance) details, overdue status, next service dates
 - Entitlements: agreement-linked craft entitlements with used/balance quantities
-- Spending (actual customer billing): contract billing, WO-billed labor, WO-billed material, misc (DDE) billing, total cost, mileage, cost per km
+- Spending (actual customer billing): contract billing, WO-billed labor, WO-billed material, misc (DDE) billing, total cost, raw mileage change, extrapolated annual mileage, cost per km
+- Cost per km divides billing by extrapolated distance for the report period. It requires check-in readings over 100 km and at least one day apart. Missing mileage means the price is unavailable.
 
 When answering:
 - Be concise and direct

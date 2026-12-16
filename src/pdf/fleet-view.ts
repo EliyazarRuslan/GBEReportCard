@@ -20,7 +20,7 @@ export interface FleetVehicleRow {
   cbj: string;
   breakdowns: string;
   services: string;
-  repairs: string;
+  visits: string;
   totalCost: string;
   overdue: boolean;
 }
@@ -78,7 +78,7 @@ function vehicleRows(vehicles: readonly VehicleReport[], days: number): FleetVeh
         cbj: formatNumber(v.parameters.cbjCount),
         breakdowns: formatNumber(v.parameters.breakdownCount),
         services: formatNumber(v.maintenance.serviceCount),
-        repairs: formatNumber(v.maintenance.repairCount),
+        visits: formatNumber(v.maintenance.visitCount),
         totalCost: formatMoneyWhole(v.spending.totalCost),
         overdue: v.schedule.serviceOverdue,
       };
@@ -126,7 +126,7 @@ function summaryFigures(r: FleetReport, days: number): Figure[] {
     perVehicleFigure('Comeback jobs', s.totalCBJ, r.vehicleCount),
     perVehicleFigure('Breakdowns', s.totalBreakdown, r.vehicleCount),
     figure({ label: 'Services', value: formatNumber(s.totalServiceCount), note: 'Across the fleet', tone: 'neutral' }),
-    figure({ label: 'Repairs', value: formatNumber(s.totalRepairCount), note: 'Across the fleet', tone: 'neutral' }),
+    figure({ label: 'Visits', value: formatNumber(s.totalVisitCount), note: 'Across the fleet', tone: 'neutral' }),
     figure({ label: 'Service overdue', value: formatNumber(overdue), note: `of ${plural(r.vehicleCount, 'vehicle')}`, tone: overdue > 0 ? 'action' : 'good' }),
   ];
 }
@@ -144,7 +144,7 @@ function highlights(r: FleetReport, up: number, days: number): FleetReportView['
   if (s.totalCBJ > 0) lines.push({ tone: 'action', text: `${plural(s.totalCBJ, 'comeback job')} across the fleet.` });
   lines.push({
     tone: 'neutral',
-    text: `Billed ${formatMoney(s.totalCost)} in the period${s.avgCostPerKm ? `, ${formatCostPerKm(s.avgCostPerKm)} per km on average` : ''}.`,
+    text: `Billed ${formatMoney(s.totalCost)} in the period${s.avgCostPerKm !== null ? `, ${formatCostPerKm(s.avgCostPerKm)} per km on average` : ''}.`,
   });
   return lines;
 }
@@ -173,7 +173,7 @@ export function buildFleetView(r: FleetReport): FleetReportView {
         { label: 'Material', amount: s.totalMaterialCost, value: formatMoney(s.totalMaterialCost), note: 'Work-order billing' },
         { label: 'Miscellaneous', amount: s.totalMiscCost, value: formatMoney(s.totalMiscCost), note: 'DDE billing' },
       ]),
-      costPerKm: s.avgCostPerKm ? formatCostPerKm(s.avgCostPerKm) : '—',
+      costPerKm: formatCostPerKm(s.avgCostPerKm),
     },
     attention: attentionRows(r, days),
     vehicles: vehicleRows(r.vehicles, days),

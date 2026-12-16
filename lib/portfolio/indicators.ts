@@ -1,3 +1,4 @@
+import { mileageStats } from './benchmark';
 import { CONTRACT_LABEL } from './groups';
 import type { VehicleKpi } from './types';
 
@@ -13,7 +14,7 @@ import type { VehicleKpi } from './types';
 
 export const MIN_PEERS = 5;
 
-export type MetricKey = 'uptimePct' | 'comebackJobs' | 'repairs' | 'avgWaitHours' | 'costPerKm';
+export type MetricKey = 'uptimePct' | 'comebackJobs' | 'visits' | 'avgWaitHours' | 'costPerKm';
 export type Band = 'leading' | 'on-par' | 'lagging';
 export type MetricFlag = 'strong' | 'weak' | null;
 export type PeerScope = 'group-contract' | 'group' | 'portfolio';
@@ -29,7 +30,7 @@ interface MetricDef {
 export const METRICS: readonly MetricDef[] = [
   { key: 'uptimePct', label: 'Uptime', weight: 0.35, higherIsBetter: true, value: r => r.uptimePct },
   { key: 'comebackJobs', label: 'Comeback jobs', weight: 0.2, higherIsBetter: false, value: r => r.comebackJobs },
-  { key: 'repairs', label: 'Repairs', weight: 0.15, higherIsBetter: false, value: r => r.repairs },
+  { key: 'visits', label: 'Visits', weight: 0.15, higherIsBetter: false, value: r => r.visits },
   { key: 'avgWaitHours', label: 'Service wait', weight: 0.1, higherIsBetter: false, value: r => (r.waitTickets > 0 ? r.avgWaitHours : null) },
   { key: 'costPerKm', label: 'Cost/km', weight: 0.2, higherIsBetter: false, value: r => r.costPerKm },
 ];
@@ -37,7 +38,7 @@ export const METRICS: readonly MetricDef[] = [
 export interface MetricScore {
   /** 0 (worst among peers) … 1 (best). */
   score: number;
-  /** Peer mean (cost/km: peer fleet cost over peer fleet km). */
+  /** Peer mean (cost/km: peer fleet cost over estimated peer period km). */
   peerAvg: number;
   flag: MetricFlag;
 }
@@ -95,11 +96,7 @@ function midRank(dist: Distribution, x: number, higherIsBetter: boolean): number
 }
 
 function peerMean(peers: readonly VehicleKpi[], metric: MetricDef, values: number[]): number {
-  if (metric.key === 'costPerKm') {
-    const withKm = peers.filter(p => p.km !== null && p.km > 0);
-    const km = withKm.reduce((s, p) => s + (p.km ?? 0), 0);
-    return km > 0 ? withKm.reduce((s, p) => s + p.totalCost, 0) / km : 0;
-  }
+  if (metric.key === 'costPerKm') return mileageStats(peers).costPerKm ?? 0;
   return values.reduce((s, v) => s + v, 0) / values.length;
 }
 

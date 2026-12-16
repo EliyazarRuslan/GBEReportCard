@@ -1,8 +1,8 @@
 import { classifyModel, isContractCode, modelCodeOf, normalizeEuroClass } from '../lib/portfolio/groups';
 import type { PortfolioReport, VehicleKpi } from '../lib/portfolio/types';
 import { computeDowntime } from './queries/parameters';
-import { countPerformed } from './queries/maintenance';
-import { getMileageRange } from './queries/spending';
+import { summarizeVisits } from './workshop';
+import { extrapolateMileage, periodDaysOf } from './mileage';
 import type { PortfolioRaw, PeriodWoRow } from './queries/portfolio';
 import type { WarrantiedVehicle } from './queries/vehicle-list';
 
@@ -52,13 +52,12 @@ function buildRow(v: WarrantiedVehicle, ix: Indexed, days: number): VehicleKpi {
   const uptimeDays = Math.max(0, days - downtime.days);
   const counts = first(ix.counts, a);
   const wait = first(ix.waits, a);
-  const wos = ix.workorders.get(a) ?? [];
+  const { serviceCount, visitCount } = summarizeVisits(ix.workorders.get(a) ?? []);
   const bill = first(ix.woBilling, a);
   const contractRaw = first(ix.contractBilling, a)?.total ?? 0;
   const chargeableRaw = (bill?.labor ?? 0) + (bill?.material ?? 0) + (bill?.misc ?? 0);
   const totalRaw = contractRaw + chargeableRaw;
-  const { mileageStart, mileageEnd } = getMileageRange((ix.mileage.get(a) ?? []).map(m => Number(m.mileage)));
-  const km = mileageStart !== null && mileageEnd !== null ? mileageEnd - mileageStart : null;
+  const distance = extrapolateMileage(ix.mileage.get(a) ?? [], days, totalRaw);
 
   return {
     assetnum: a,
@@ -80,19 +79,21 @@ function buildRow(v: WarrantiedVehicle, ix: Indexed, days: number): VehicleKpi {
     breakdowns: counts?.breakdown ?? 0,
     avgWaitHours: wait && wait.tickets > 0 ? round(wait.avgHours, 1) : null,
     waitTickets: wait?.tickets ?? 0,
-    services: countPerformed(wos.filter(w => w.worktype === 'SERVICE'), 'mileage'),
-    repairs: countPerformed(wos.filter(w => w.worktype === 'REPAIR'), 'mileage+complaint'),
+    services: serviceCount,
+    visits: visitCount,
     contractBilling: round(contractRaw, 2),
     chargeableBilling: round(chargeableRaw, 2),
     totalCost: round(totalRaw, 2),
-    km: km !== null && km > 0 ? km : null,
-    costPerKm: km !== null && km > 0 ? round(totalRaw / km, 2) : null,
+    km: distance.kmPeriod === null ? null : distance.mileageDelta,
+    kmPerYear: distance.mileagePerYear,
+    kmPeriod: distance.kmPeriod,
+    costPerKm: distance.costPerKm,
   };
 }
 
 /** Turn raw portfolio query results into one KPI row per vehicle. */
 export function assemblePortfolio(raw: PortfolioRaw, startDate: Date, endDate: Date): PortfolioReport {
-  const days = Math.max(1, Math.round((endDate.getTime() - startDate.getTime()) / 86_400_000));
+  const days = periodDaysOf(startDate, endDate);
   const ix = index(raw);
   return {
     period: { startDate: startDate.toISOString(), endDate: endDate.toISOString(), days },

@@ -112,7 +112,7 @@
         <tr>
           <th class="right">#</th><th>Vehicle</th><th>Group</th><th>Contract</th>
           <th class="right">Uptime</th><th class="right">Downtime (d)</th><th class="right">CBJ</th><th class="right">Breakdowns</th>
-          <th class="right">Services</th><th class="right">Repairs</th><th class="right">Total billed</th><th class="right">Service</th>
+          <th class="right">Services</th><th class="right">Visits</th><th class="right">Total billed</th><th class="right">Service</th>
         </tr>
       </thead>
       <tbody>
@@ -127,7 +127,7 @@
           <td class="right num">{{cbj}}</td>
           <td class="right num">{{breakdowns}}</td>
           <td class="right num">{{services}}</td>
-          <td class="right num">{{repairs}}</td>
+          <td class="right num">{{visits}}</td>
           <td class="right num nowrap">{{totalCost}}</td>
           <td class="right"><span class="pill {{#if overdue}}pill-overdue{{else}}pill-ok{{/if}}">{{#if overdue}}Overdue{{else}}OK{{/if}}</span></td>
         </tr>
@@ -144,7 +144,7 @@
   <p class="closing">
     Uptime is period days less workshop downtime days, averaged per vehicle. Downtime runs from work-order registration to workshop
     completion; Sundays and public holidays count as zero and Saturdays as half. Downtime is flagged Watch above 24 days and
-    Action needed above 50 days per year, scaled to the period. Average cost per km is the mean across vehicles with mileage readings.
+    Action needed above 50 days per year, scaled to the period. Average cost per km is the mean across vehicles with extrapolated period mileage.
     Generated {{generatedAt}} from Maximo. Confidential.
   </p>
 

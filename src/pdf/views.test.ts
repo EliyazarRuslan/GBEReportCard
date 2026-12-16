@@ -25,12 +25,12 @@ function vehicleReport(overrides: {
       downtimeDays: overrides.downtimeDays ?? 0, downtimeHours: 0, cbjCount: overrides.cbj ?? 0,
       breakdownCount: overrides.breakdowns ?? 0, warrantyRepairCount: 0, avgWaitingHours: 0.3,
     },
-    maintenance: { serviceCount: 1, lastServiceDate: START, repairCount: 0, lastRepairDate: null, outstandingJobs: [], outstandingRecalls: [] },
+    maintenance: { serviceCount: 1, lastServiceDate: START, visitCount: 2, lastVisitDate: END, outstandingJobs: [], outstandingRecalls: [] },
     schedule: { serviceOverdue: overrides.overdue ?? false, nextServiceDate: END, pmDetails: [] },
     entitlements: [],
     spending: {
       contractBilling: 1000, laborCost: 500, materialCost: -20, miscCost: 0, totalCost: 1480,
-      mileageStart: 0, mileageEnd: 10_000, mileageDelta: 10_000, costPerKm: overrides.costPerKm === undefined ? 0.15 : overrides.costPerKm,
+      mileageStart: 0, mileageEnd: 10_000, mileageDelta: 10_000, mileagePerYear: overrides.costPerKm === null ? null : 48_200, costPerKm: overrides.costPerKm === undefined ? 0.15 : overrides.costPerKm,
     },
     generatedAt: END,
   } as VehicleReport;
@@ -77,6 +77,9 @@ test('vehicle view formats identity, uptime and flags', () => {
   assert.equal(v.performance[1].tone, 'watch');
   assert.ok(v.highlights.some(h => h.tone === 'action' && h.text.includes('overdue')));
   assert.ok(v.highlights.some(h => h.text.includes('2 comeback jobs')));
+  assert.equal(v.spending.km, '48,200 km per year (extrapolated)');
+  assert.deepEqual(v.maintenance.slice(-2).map(m => [m.label, m.value]), [['Visits', '2'], ['Last visit', '04 Dec 2026']]);
+  assert.doesNotMatch(JSON.stringify(v), /health.?index/i);
   assert.equal(v.spending.total, 'SGD 1,480.00');
   assert.equal(v.spending.costPerKm, 'SGD 0.15');
 });
@@ -84,6 +87,7 @@ test('vehicle view formats identity, uptime and flags', () => {
 test('vehicle view handles missing mileage and contract', () => {
   const v = buildVehicleView(vehicleReport({ costPerKm: null, salesType: '' }));
   assert.equal(v.spending.costPerKm, '—');
+  assert.equal(v.spending.km, 'Not enough reliable mileage readings in period');
   assert.equal(v.contract, null);
   assert.equal(v.uptime.toneLabel, 'On target');
 });
@@ -96,6 +100,9 @@ test('fleet view sorts by downtime, judges counts per vehicle and maps assets to
   ]));
   assert.deepEqual(fleet.vehicles.map(r => r.vehicle), ['P2', 'P3', 'P1']);
   assert.deepEqual(fleet.vehicles.map(r => r.tone), ['action', 'watch', 'good']);
+  assert.equal(fleet.vehicles[0].visits, '2');
+  assert.equal(fleet.figures.find(f => f.label === 'Visits')?.value, '6');
+  assert.doesNotMatch(JSON.stringify(fleet), /health.?index/i);
   assert.equal(fleet.longTitle, true);
   assert.deepEqual(fleet.contractMix.map(c => `${c.label} ${c.count}`), ['MCP 2', 'CMP 1']);
   const breakdowns = fleet.figures.find(f => f.label === 'Breakdowns')!;
@@ -103,4 +110,10 @@ test('fleet view sorts by downtime, judges counts per vehicle and maps assets to
   assert.equal(breakdowns.note, '0.67 per vehicle');
   assert.deepEqual(fleet.attention.map(a => `${a.flag}:${a.vehicle}`), ['Highest downtime:P2', 'Service overdue:P2']);
   assert.equal(fleet.uptime.value, `${(((365 - 5) + (365 - 60) + (365 - 30)) / 3 / 365 * 100).toFixed(1)}%`);
+});
+
+test('zero billing per km remains a price in both PDF views', () => {
+  const report = vehicleReport({ costPerKm: 0 });
+  assert.equal(buildVehicleView(report).spending.costPerKm, 'SGD 0.00');
+  assert.equal(buildFleetView(fleetReport([report])).spending.costPerKm, 'SGD 0.00');
 });

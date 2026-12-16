@@ -1,7 +1,7 @@
 export interface FleetVehicleRow {
   vehicle: { assetnum: string; vehicleNo: string; description: string; pluspcustomer: string; customerName: string };
   parameters: { downtimeDays: number; cbjCount: number; breakdownCount: number; warrantyRepairCount: number; avgWaitingHours: number };
-  maintenance: { serviceCount: number; repairCount: number };
+  maintenance: { serviceCount: number; visitCount: number };
   schedule: { serviceOverdue: boolean };
   spending: { contractBilling: number; laborCost: number; materialCost: number; miscCost: number; totalCost: number; costPerKm: number | null };
 }
@@ -12,7 +12,7 @@ export interface FleetSummary {
   totalCBJ: number;
   totalBreakdown: number;
   totalServiceCount: number;
-  totalRepairCount: number;
+  totalVisitCount: number;
   totalContractBilling: number;
   totalLaborCost: number;
   totalMaterialCost: number;

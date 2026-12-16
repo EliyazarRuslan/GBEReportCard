@@ -18,10 +18,9 @@ test('a vehicle identical to all peers scores on par (50)', () => {
 });
 
 test('worst uptime and most comebacks in the peer set lags; best leads', () => {
-  const rows = peers(8);
-  const worst = kpi({ mainGroup: 'MDT', contract: 'PP', uptimePct: 80, comebackJobs: 4, repairs: 9 });
-  const best = kpi({ mainGroup: 'MDT', contract: 'PP', uptimePct: 100, comebackJobs: 0, repairs: 0 });
-  rows.forEach(r => { r.repairs = 3; r.comebackJobs = 1; });
+  const rows = peers(8, { visits: 3, comebackJobs: 1 });
+  const worst = kpi({ mainGroup: 'MDT', contract: 'PP', uptimePct: 80, comebackJobs: 4, visits: 9 });
+  const best = kpi({ mainGroup: 'MDT', contract: 'PP', uptimePct: 100, comebackJobs: 0, visits: 0 });
   const scores = scoreFleet([...rows, worst, best]);
   assert.equal(scores.get(worst.assetnum)!.band, 'lagging');
   assert.equal(scores.get(best.assetnum)!.band, 'leading');
@@ -62,4 +61,15 @@ test('band thresholds', () => {
   assert.equal(bandFor(50), 'on-par');
   assert.equal(bandFor(35), 'on-par');
   assert.equal(bandFor(34.9), 'lagging');
+});
+
+test('peer mean uses period distance and omits cost of vehicles without mileage', () => {
+  const rows = [
+    kpi({ visits: 2, totalCost: 1000, km: 1000, kmPeriod: 5000, kmPerYear: 20000, costPerKm: 0.2 }),
+    kpi({ visits: 4, totalCost: 1500, km: 2000, kmPeriod: 15000, kmPerYear: 60000, costPerKm: 0.1 }),
+    kpi({ totalCost: 9000 }),
+  ];
+  const { metrics } = scoreFleet(rows).get(rows[0].assetnum)!;
+  assert.equal(metrics.costPerKm?.peerAvg, 0.125);
+  assert.equal(metrics.visits?.peerAvg, 2);
 });

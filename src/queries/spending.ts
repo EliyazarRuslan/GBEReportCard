@@ -1,3 +1,4 @@
+import { extrapolateMileage, periodDaysOf, type MileageReading } from '../mileage';
 import { query, sql } from '../db';
 import { config } from '../config';
 
@@ -10,6 +11,7 @@ export interface SpendingData {
   mileageStart: number | null;
   mileageEnd: number | null;
   mileageDelta: number | null;
+  mileagePerYear: number | null;
   costPerKm: number | null;
 }
 
@@ -19,8 +21,7 @@ export interface SpendingData {
  *   contract (service) billing + WO billing split into labour, material, misc.
  * Only WO bills invoiced to the customer (batch pre-tax total > 0) count;
  * contract-covered (CM/PM/...) and warranty (RP) bills carry a zero total.
- * Cost per km uses the first and last gb_mileagereading on work orders
- * completed within the same period.
+ * Cost per km uses the check-in mileage rate extrapolated over the report period.
  */
 export async function getSpendingData(
   assetnum: string,
@@ -34,9 +35,49 @@ export async function getSpendingData(
     endDate: { type: sql.DateTime, value: endDate },
   };
 
+  const [contract] = await contractCharges(params);
+  const [wo] = await workOrderCharges(params);
+  // Odometer readings from work orders completed within the period
+  const readings = await query<MileageReading>(`
+    SELECT reportdate, actfinish, TRY_CONVERT(NUMERIC, gb_mileagereading) AS mileage
+    FROM workorder
+    WHERE siteid = @siteId
+      AND assetnum = @assetnum
+      AND TRY_CONVERT(NUMERIC, gb_mileagereading) > 0
+      AND actfinish IS NOT NULL
+      AND actfinish >= @startDate
+      AND actfinish < @endDate
+  `, params);
+
+  const contractBilling = contract?.total ?? 0;
+  const laborCost = wo?.labor ?? 0;
+  const materialCost = wo?.material ?? 0;
+  const miscCost = wo?.misc ?? 0;
+  const totalCost = contractBilling + (laborCost + materialCost + miscCost);
+
+  const { mileageStart, mileageEnd, mileageDelta, mileagePerYear, costPerKm } =
+    extrapolateMileage(readings, periodDaysOf(startDate, endDate), totalCost);
+
+  return {
+    contractBilling: Math.round(contractBilling * 100) / 100,
+    laborCost: Math.round(laborCost * 100) / 100,
+    materialCost: Math.round(materialCost * 100) / 100,
+    miscCost: Math.round(miscCost * 100) / 100,
+    totalCost: Math.round(totalCost * 100) / 100,
+    mileageStart,
+    mileageEnd,
+    mileageDelta,
+    mileagePerYear,
+    costPerKm,
+  };
+}
+
+type BillingParams = NonNullable<Parameters<typeof query>[1]>;
+
+function contractCharges(params: BillingParams) {
   // Contract billing: billing-schedule lines (no WO) on the vehicle's agreements.
   // Lines carry no asset, so each line is split evenly across the agreement's vehicles.
-  const [contract] = await query<{ total: number }>(`
+  return query<{ total: number }>(`
     WITH agreements AS (
       SELECT ce.agreement, ce.orgid FROM caentitle ce
       WHERE ce.siteid = @siteId AND ce.gb_vehiclenum = @assetnum
@@ -65,11 +106,13 @@ export async function getSpendingData(
       AND bb.statusdate >= @startDate
       AND bb.statusdate < @endDate
   `, params);
+}
 
+function workOrderCharges(params: BillingParams) {
   // WO billing: bill lines on batches invoiced to the customer; each links to the transactions billed on it.
   // Labour = labour transactions + "LABOUR CHARGES" fixed charges;
   // Material = parts issued; Misc = vendor services (DDE) and other fixed charges.
-  const [wo] = await query<{ labor: number; material: number; misc: number }>(`
+  return query<{ labor: number; material: number; misc: number }>(`
     WITH lines AS (
       SELECT bl.billbatchnum, bl.linenum, bl.orgid
       FROM workorder w
@@ -100,58 +143,4 @@ export async function getSpendingData(
     LEFT JOIN pluspgbtrans g ON tr.ownertable = 'PLUSPGBTRANS' AND g.pluspgbtransid = tr.ownerid
     OPTION (RECOMPILE) -- cached plan for these params ran >60s on GBITR01V; fresh plan ~3s
   `, params);
-
-  // Odometer readings from work orders completed within the period
-  const readings = await query<{ mileage: number }>(`
-    SELECT TRY_CONVERT(NUMERIC, gb_mileagereading) AS mileage
-    FROM workorder
-    WHERE siteid = @siteId
-      AND assetnum = @assetnum
-      AND TRY_CONVERT(NUMERIC, gb_mileagereading) > 0
-      AND actfinish IS NOT NULL
-      AND actfinish >= @startDate
-      AND actfinish < @endDate
-    ORDER BY actfinish
-  `, params);
-
-  const contractBilling = contract?.total ?? 0;
-  const laborCost = wo?.labor ?? 0;
-  const materialCost = wo?.material ?? 0;
-  const miscCost = wo?.misc ?? 0;
-  const totalCost = contractBilling + laborCost + materialCost + miscCost;
-
-  const { mileageStart, mileageEnd } = getMileageRange(readings.map((r) => r.mileage));
-  const mileageDelta = (mileageStart !== null && mileageEnd !== null)
-    ? mileageEnd - mileageStart
-    : null;
-  const costPerKm = (mileageDelta && mileageDelta > 0)
-    ? Math.round((totalCost / mileageDelta) * 100) / 100
-    : null;
-
-  return {
-    contractBilling: Math.round(contractBilling * 100) / 100,
-    laborCost: Math.round(laborCost * 100) / 100,
-    materialCost: Math.round(materialCost * 100) / 100,
-    miscCost: Math.round(miscCost * 100) / 100,
-    totalCost: Math.round(totalCost * 100) / 100,
-    mileageStart,
-    mileageEnd,
-    mileageDelta,
-    costPerKm,
-  };
-}
-
-/**
- * Odometers only go up, so a reading higher than any later one is a typo
- * (e.g. 692,565 between 180,476 and 194,212). Drop those, then take the
- * first and last remaining readings. Input must be in chronological order.
- */
-export function getMileageRange(
-  readings: readonly number[]
-): { mileageStart: number | null; mileageEnd: number | null } {
-  const valid = readings.filter((value, i) => readings.slice(i + 1).every((later) => value <= later));
-  return {
-    mileageStart: valid[0] ?? null,
-    mileageEnd: valid.at(-1) ?? null,
-  };
 }

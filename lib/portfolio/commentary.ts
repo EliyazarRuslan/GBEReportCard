@@ -1,4 +1,4 @@
-import { formatCostPerKm, formatDate, formatDecimal, formatHours, formatPct } from '../format';
+import { NO_MILEAGE, formatCostPerKm, formatDate, formatDecimal, formatHours, formatPct } from '../format';
 import type { Benchmark } from './benchmark';
 import type { VehicleScore } from './indicators';
 import type { VehicleKpi } from './types';
@@ -37,13 +37,13 @@ function comebackLine(v: VehicleKpi, peer: number | undefined): CommentLine {
   if (v.comebackJobs === 0) return { tone: 'good', text: 'No comeback jobs in the period.' };
   const noun = v.comebackJobs === 1 ? 'comeback job' : 'comeback jobs';
   const peerText = peer !== undefined ? ` (peer average ${formatDecimal(peer)})` : '';
-  return { tone: 'bad', text: `${v.comebackJobs} ${noun}${peerText}: check first-time fix on recent repairs.` };
+  return { tone: 'bad', text: `${v.comebackJobs} ${noun}${peerText}. Check whether the first visit resolved the fault.` };
 }
 
-function repairsLine(v: VehicleKpi, peer: number | undefined): CommentLine | null {
-  if (peer === undefined || v.repairs < 2) return null;
-  if (v.repairs >= peer * 1.5 && v.repairs - peer >= 2) {
-    return { tone: 'bad', text: `${v.repairs} repairs against a peer average of ${formatDecimal(peer)}: look for recurring faults.` };
+function visitsLine(v: VehicleKpi, peer: number | undefined): CommentLine | null {
+  if (peer === undefined || v.visits < 2) return null;
+  if (v.visits >= peer * 1.5 && v.visits - peer >= 2) {
+    return { tone: 'bad', text: `${v.visits} visits against a peer average of ${formatDecimal(peer)}. Check for recurring faults.` };
   }
   return null;
 }
@@ -52,14 +52,14 @@ function waitLine(v: VehicleKpi, peer: number | undefined): CommentLine | null {
   if (v.avgWaitHours === null || v.waitTickets === 0 || peer === undefined) return null;
   const gap = relGap(v.avgWaitHours, peer);
   if (gap !== null && gap > RELATIVE_TOLERANCE * 2) {
-    return { tone: 'bad', text: `Average service wait ${formatHours(v.avgWaitHours)} over ${v.waitTickets} visits, against ${formatHours(peer)} for peers.` };
+    return { tone: 'bad', text: `Average service wait ${formatHours(v.avgWaitHours)} over ${v.waitTickets} queue tickets, against ${formatHours(peer)} for peers.` };
   }
   return null;
 }
 
 function costLine(v: VehicleKpi, peer: number | undefined): CommentLine | null {
-  if (v.costPerKm === null || v.km === null) {
-    return { tone: 'neutral', text: 'No mileage readings in the period, so cost/km is not available.' };
+  if (v.costPerKm === null || v.kmPeriod === null) {
+    return { tone: 'neutral', text: `${NO_MILEAGE}. Cost/km is unavailable.` };
   }
   if (peer === undefined || peer <= 0) return null;
   const gap = relGap(v.costPerKm, peer);
@@ -90,7 +90,7 @@ export function vehicleCommentary(v: VehicleKpi, score: VehicleScore, asOf: Date
   const lines = [
     uptimeLine(v, m.uptimePct?.peerAvg),
     comebackLine(v, m.comebackJobs?.peerAvg),
-    repairsLine(v, m.repairs?.peerAvg),
+    visitsLine(v, m.visits?.peerAvg),
     waitLine(v, m.avgWaitHours?.peerAvg),
     costLine(v, m.costPerKm?.peerAvg),
     contractLine(v, asOf),
@@ -120,7 +120,7 @@ export function portfolioCommentary(
   const lagging = rows.filter(r => scores.get(r.assetnum)?.band === 'lagging');
   if (lagging.length > 0) {
     const share = Math.round((lagging.length / rows.length) * 100);
-    lines.push({ tone: 'bad', text: `${lagging.length} vehicles (${share}%) lag their peers on the performance indicator.` });
+    lines.push({ tone: 'bad', text: `${lagging.length} vehicles (${share}%) lag their peers on the performance indicator. The selection’s average health index is ${formatDecimal(benchmark.portfolio.healthIndex)} out of 100.` });
   }
 
   const withCbj = rows.filter(r => r.comebackJobs > 0);
@@ -141,7 +141,7 @@ export function portfolioCommentary(
 
   const noKm = rows.length - benchmark.portfolio.vehiclesWithKm;
   if (noKm > 0) {
-    lines.push({ tone: 'neutral', text: `${noKm} vehicles have no mileage readings in the period and are left out of cost/km.` });
+    lines.push({ tone: 'neutral', text: `${noKm} vehicles lack two qualifying mileage readings and are excluded from cost/km.` });
   }
   return lines;
 }

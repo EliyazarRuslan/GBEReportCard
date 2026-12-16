@@ -1,6 +1,6 @@
 import type { VehicleReport } from '../aggregator';
 import {
-  EM_DASH, formatCostPerKm, formatDate, formatDecimal, formatHours, formatKm, formatMoney, formatNumber, formatPct,
+  annualMileageLabel, EM_DASH, formatCostPerKm, formatDate, formatDecimal, formatHours, formatKm, formatMoney, formatNumber, formatPct,
   formatTimestamp,
 } from '../../lib/format';
 import { classifyModel, modelCodeOf, normalizeEuroClass } from '../../lib/portfolio/groups';
@@ -88,8 +88,8 @@ function maintenanceFigures(r: VehicleReport): Figure[] {
   return [
     figure({ label: 'Services', value: formatNumber(m.serviceCount), tone: 'neutral' }),
     figure({ label: 'Last service', value: formatDate(m.lastServiceDate), tone: 'neutral' }),
-    figure({ label: 'Repairs', value: formatNumber(m.repairCount), tone: 'neutral' }),
-    figure({ label: 'Last repair', value: formatDate(m.lastRepairDate), tone: 'neutral' }),
+    figure({ label: 'Visits', value: formatNumber(m.visitCount), tone: 'neutral' }),
+    figure({ label: 'Last visit', value: formatDate(m.lastVisitDate), tone: 'neutral' }),
   ];
 }
 
@@ -135,8 +135,8 @@ function spendingView(r: VehicleReport): VehicleReportView['spending'] {
       { label: 'Material', amount: s.materialCost, value: formatMoney(s.materialCost), note: 'Work-order billing' },
       { label: 'Miscellaneous', amount: s.miscCost, value: formatMoney(s.miscCost), note: 'DDE billing' },
     ]),
-    costPerKm: s.costPerKm ? formatCostPerKm(s.costPerKm) : EM_DASH,
-    km: s.mileageDelta ? `${formatKm(s.mileageDelta)} in period` : 'No mileage readings in period',
+    costPerKm: formatCostPerKm(s.costPerKm),
+    km: annualMileageLabel(s.mileagePerYear),
   };
 }
 
@@ -157,7 +157,7 @@ function highlights(r: VehicleReport, days: number, uptime: number, tone: Tone):
   if (open > 0) lines.push({ tone: 'neutral', text: `${plural(open, 'work order')} still open.` });
   lines.push({
     tone: 'neutral',
-    text: r.spending.costPerKm
+    text: r.spending.costPerKm !== null
       ? `Billed ${formatMoney(r.spending.totalCost)} in the period, ${formatCostPerKm(r.spending.costPerKm)} per km.`
       : `Billed ${formatMoney(r.spending.totalCost)} in the period.`,
   });

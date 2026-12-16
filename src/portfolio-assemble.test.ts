@@ -52,7 +52,7 @@ test('every warrantied vehicle gets a row, classified by model and contract', ()
   assert.equal(v2.euroClass, 'E5');
   assert.equal(v1.uptimePct, 100);
   assert.equal(v1.avgWaitHours, null);
-  assert.equal(v1.km, null);
+  assert.deepEqual([v1.km, v1.kmPerYear, v1.kmPeriod, v1.costPerKm], [null, null, null, null]);
   assert.equal(v1.contractStart, '2025-01-01T00:00:00.000Z');
   assert.equal(report.dataNotes.lastComebackCoded, '2025-10-16T09:39:36.000Z');
 });
@@ -71,15 +71,15 @@ test('downtime collapses same-day visits and becomes uptime', () => {
   assert.equal(v1.uptimePct, 99.45);
 });
 
-test('counts, waits, dedupe of services and repairs', () => {
+test('counts, waits, dedupe of services and visits', () => {
   const report = assemblePortfolio(raw({
     counts: [{ assetnum: 'V1', cbj: 2, breakdown: 1 }],
     waits: [{ assetnum: 'V1', avgHours: 1.26, tickets: 4 }],
     workorders: [
-      { assetnum: 'V1', wonum: 'W1', worktype: 'SERVICE', status: 'CLOSED', actfinish: new Date('2026-01-10'), gb_mileagereading: '10000', description: 'A' },
-      { assetnum: 'V1', wonum: 'W2', worktype: 'SERVICE', status: 'CLOSED', actfinish: new Date('2026-01-10'), gb_mileagereading: '10000', description: 'B' },
-      { assetnum: 'V1', wonum: 'W3', worktype: 'REPAIR', status: 'CLOSED', actfinish: new Date('2026-02-10'), gb_mileagereading: '12000', description: '01. BRAKE' },
-      { assetnum: 'V1', wonum: 'W4', worktype: 'REPAIR', status: 'CLOSED', actfinish: new Date('2026-02-10'), gb_mileagereading: '12000', description: '01. WIPER' },
+      { assetnum: 'V1', worktype: 'SERVICE', reportdate: null, actfinish: new Date('2026-01-10'), gb_mileagereading: '10060' },
+      { assetnum: 'V1', worktype: 'SERVICE', reportdate: null, actfinish: new Date('2026-01-10'), gb_mileagereading: '10000' },
+      { assetnum: 'V1', worktype: 'REPAIR', reportdate: null, actfinish: new Date('2026-02-10'), gb_mileagereading: '12000' },
+      { assetnum: 'V1', worktype: 'REPAIR', reportdate: null, actfinish: new Date('2026-02-10'), gb_mileagereading: '12000' },
     ],
   }), start, end);
   const v1 = report.vehicles[0];
@@ -88,7 +88,7 @@ test('counts, waits, dedupe of services and repairs', () => {
   assert.equal(v1.avgWaitHours, 1.3);
   assert.equal(v1.waitTickets, 4);
   assert.equal(v1.services, 1);
-  assert.equal(v1.repairs, 2);
+  assert.equal(v1.visits, 2);
 });
 
 test('billing and cost per km match the vehicle report definitions', () => {
@@ -96,9 +96,9 @@ test('billing and cost per km match the vehicle report definitions', () => {
     woBilling: [{ assetnum: 'V1', labor: 100.004, material: 200, misc: 50 }],
     contractBilling: [{ assetnum: 'V1', total: 1649.996 }],
     mileage: [
-      { assetnum: 'V1', mileage: 10_000 },
-      { assetnum: 'V1', mileage: 99_999 }, // typo: higher than a later reading
-      { assetnum: 'V1', mileage: 20_000 },
+      { assetnum: 'V1', mileage: 10_000, reportdate: new Date('2026-01-01'), actfinish: new Date('2026-05-01') },
+      { assetnum: 'V1', mileage: 99_999, reportdate: new Date('2026-02-01'), actfinish: new Date('2026-05-01') }, // typo: higher than a later reading
+      { assetnum: 'V1', mileage: 20_000, reportdate: new Date('2026-04-11'), actfinish: new Date('2026-05-01') },
     ],
   }), start, end);
   const v1 = report.vehicles[0];
@@ -106,5 +106,13 @@ test('billing and cost per km match the vehicle report definitions', () => {
   assert.equal(v1.chargeableBilling, 350);
   assert.equal(v1.totalCost, 2000);
   assert.equal(v1.km, 10_000);
-  assert.equal(v1.costPerKm, 0.2);
+  assert.equal(v1.kmPerYear, 36_500);
+  assert.equal(v1.kmPeriod, 36_500);
+  assert.equal(v1.costPerKm, 0.05);
+});
+
+test('same-visit readings do not expose a distance or a price', () => {
+  const mileage = [1000, 1100].map((mileage, i) => ({ assetnum: 'V1', mileage, reportdate: null, actfinish: i ? end : start }));
+  const [row] = assemblePortfolio(raw({ mileage }), start, end).vehicles;
+  assert.deepEqual([row.km, row.kmPerYear, row.kmPeriod, row.costPerKm], [null, null, null, null]);
 });

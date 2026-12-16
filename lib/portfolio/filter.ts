@@ -1,3 +1,4 @@
+import { healthIndex } from './health-index';
 import type { Band, VehicleScore } from './indicators';
 import type { ContractCode, EuroClass, MainGroup, VehicleKpi } from './types';
 
@@ -13,8 +14,8 @@ export const EMPTY_FILTERS: PortfolioFilters = { search: '', group: 'all', contr
 
 export type SortKey =
   | 'vehicleNo' | 'customerName' | 'mainGroup' | 'contract' | 'contractEnd'
-  | 'uptimePct' | 'comebackJobs' | 'avgWaitHours' | 'services' | 'repairs'
-  | 'totalCost' | 'contractBilling' | 'chargeableBilling' | 'costPerKm' | 'score';
+  | 'uptimePct' | 'comebackJobs' | 'avgWaitHours' | 'services' | 'visits'
+  | 'totalCost' | 'contractBilling' | 'chargeableBilling' | 'costPerKm' | 'score' | 'healthIndex';
 
 export interface SortState {
   key: SortKey;
@@ -46,6 +47,7 @@ export function applyFilters(
 }
 
 function sortValue(r: VehicleKpi, key: SortKey, scores: ReadonlyMap<string, VehicleScore>): string | number | null {
+  if (key === 'healthIndex') return healthIndex(r).index;
   if (key === 'score') return scores.get(r.assetnum)?.score ?? null;
   if (key === 'contractEnd') return r.contractEnd ? new Date(r.contractEnd).getTime() : null;
   if (key === 'avgWaitHours') return r.waitTickets > 0 ? r.avgWaitHours : null;
